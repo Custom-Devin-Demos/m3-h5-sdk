@@ -151,7 +151,7 @@ export interface IMIResponse {
    /**
     * Gets or sets an error.
    */
-   error?: any;
+   error?: unknown;
 
    /**
     * Gets or sets an error message.
@@ -176,12 +176,12 @@ export interface IMIResponse {
    /**
    * Gets the first item in the items list. The item is of type [[MIRecord]].
    */
-   item?: any;
+   item?: Record<string, unknown>;
 
    /**
     * Gets or sets a list or MIRecords returned from the transaction. See [[MIRecord]].
     */
-   items?: any[];
+   items?: Record<string, unknown>[];
 
    /**
     * Gets or sets the transaction field that is the cause of the error.
@@ -201,7 +201,7 @@ export interface IMIResponse {
    /**
     * Gets an arbitrary object value that was set on the tag property on the IMIRequest object.
     */
-   tag?: any;
+   tag?: unknown;
 
    /**
     * Gets a value that indicates if an error exists in the response.

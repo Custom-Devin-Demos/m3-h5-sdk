@@ -229,8 +229,8 @@ export class ListRow {
    public isSelected: boolean;
    public isProtected: boolean;
    public index: number;
-   public items: any[];
-   public subItems: any[];
+   public items: ListCell[];
+   public subItems: ListCell[];
 }
 
 /**
@@ -507,7 +507,7 @@ export class Panel {
    public viewComboBox: ComboBox;
    public viewTextBox: TextBox;
 
-   public controls: any = {};
+   public controls: Record<string, FormControl> = {};
    public controlList: FormControl[] = [];
 
    public basicOptions: Option[];

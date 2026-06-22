@@ -12,7 +12,7 @@ import { ArrayUtil } from './util';
  * @since 2.0.0
  */
 export interface ILogAppender {
-   (level: number, text: string, ex?: any);
+   (level: number, text: string, ex?: unknown): void;
 }
 
 /**
@@ -130,16 +130,17 @@ export class Log {
     * @param level The log level.
     * @param ex An optional exception object.
     */
-   public static getLogEntry(level: number, text: string, ex?: any) {
+   public static getLogEntry(level: number, text: string, ex?: unknown) {
       let logText = '[' + Log.getTime() + '] ' + this.prefixes[level] + ' ' + text;
       if (ex) {
-         const message = ex.message;
-         const stack = ex.stack;
+         const errorObj = ex as { message?: string; stack?: string };
+         const message = errorObj.message;
+         const stack = errorObj.stack;
          if (stack) {
             if (message && stack.indexOf(message) < 0) {
                logText += ' ' + message;
             }
-            logText += ' ' + ex.stack;
+            logText += ' ' + stack;
          } else if (message) {
             logText += ' ' + message;
          } else {
@@ -149,7 +150,7 @@ export class Log {
       return logText;
    }
 
-   private static log(currentLevel: number, level: number, text: string, ex?: any) {
+   private static log(currentLevel: number, level: number, text: string, ex?: unknown) {
       // tslint:disable:no-console
       if (level <= currentLevel) {
          // Log to the console if it is enabled and exist in the current browser.
@@ -190,7 +191,7 @@ export class Log {
     * @param text A log message.
     * @param ex An optional exception object.
     */
-   public static fatal(text: string, ex?: any) {
+   public static fatal(text: string, ex?: unknown) {
       this.log(this.level, this.levelFatal, text, ex);
    }
 
@@ -199,7 +200,7 @@ export class Log {
     * @param text A log message.
     * @param ex An optional exception object.
     */
-   public static error(text: string, ex?: any) {
+   public static error(text: string, ex?: unknown) {
       this.log(this.level, this.levelError, text, ex);
    }
 
@@ -208,7 +209,7 @@ export class Log {
     * @param text A log message.
     * @param ex An optional exception object.
     */
-   public static warning(text: string, ex?: any) {
+   public static warning(text: string, ex?: unknown) {
       this.log(this.level, this.levelWarning, text, ex);
    }
 
@@ -217,7 +218,7 @@ export class Log {
     * @param text A log message.
     * @param ex An optional exception object.
     */
-   public static info(text: string, ex?: any) {
+   public static info(text: string, ex?: unknown) {
       this.log(this.level, this.levelInfo, text, ex);
    }
 
@@ -242,7 +243,7 @@ export class Log {
     * @param text A log message.
     * @param ex An optional exception object.
     */
-   public static debug(text: string, ex?: any) {
+   public static debug(text: string, ex?: unknown) {
       this.log(this.level, this.levelDebug, text, ex);
    }
 
@@ -267,7 +268,7 @@ export class Log {
     * @param text A log message.
     * @param ex An optional exception object.
     */
-   public static trace(text: string, ex?: any) {
+   public static trace(text: string, ex?: unknown) {
       this.log(this.level, this.levelTrace, text, ex);
    }
 }

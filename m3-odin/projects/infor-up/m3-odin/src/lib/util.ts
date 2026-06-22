@@ -33,7 +33,7 @@ export class ArrayUtil {
     * Checks if an item exists in an array.
     * @returns True if an item exists.
     */
-   public static contains(array: any[], value: any): boolean {
+   public static contains<T>(array: T[], value: T): boolean {
       if (array) {
          return array.indexOf(value) >= 0;
       }
@@ -47,7 +47,7 @@ export class ArrayUtil {
     * @param options Optional options for controlling the sorting.
     * @returns The sorted array.
     */
-   public static sortByProperty(array: any[], property: string, options?: ISortOptions): any[] {
+   public static sortByProperty<T extends Record<string, unknown>>(array: T[], property: string, options?: ISortOptions): T[] {
       const ignoreCase = options && options.ignoreCase;
       return array.sort((x, y) => {
          const xProp = x[property];
@@ -69,7 +69,7 @@ export class ArrayUtil {
    /**
     * Removes an item in an array.
     */
-   public static remove(array: any[], item: any): void {
+   public static remove<T>(array: T[], item: T): void {
       const index = array.indexOf(item);
       if (index >= 0) {
          array.splice(index, 1);
@@ -84,7 +84,7 @@ export class ArrayUtil {
     * @param value that value that the property should match
     * @returns the removed item or null if the item could not be found
     */
-   public static removeByProperty(array: any[], name: string, value: any): any {
+   public static removeByProperty<T extends Record<string, unknown>>(array: T[], name: string, value: unknown): T | null {
       for (let i = 0; i < array.length; i++) {
          if (array[i][name] === value) {
             return array.splice(i, 1)[0];
@@ -128,7 +128,7 @@ export class ArrayUtil {
    /**
     * Gets the index of an item in an array by matching the value of a specific property.
     */
-   public static indexByProperty(array: any[], name: string, value: any): number {
+   public static indexByProperty<T extends Record<string, unknown>>(array: T[], name: string, value: unknown): number {
       if (array) {
          for (let i = 0; i < array.length; i++) {
             const item = array[i];
@@ -145,7 +145,7 @@ export class ArrayUtil {
    /**
     * Gets the item in an array by matching the value of a specific property.
     */
-   public static itemByProperty(array: any[], name: string, value: any): any {
+   public static itemByProperty<T extends Record<string, unknown>>(array: T[], name: string, value: unknown): T | null {
       const index = this.indexByProperty(array, name, value);
       return index >= 0 ? array[index] : null;
    }
@@ -179,7 +179,7 @@ export class ArrayUtil {
     * Checks if an item exists in an array by matching the value of a specific property.
     * @ returns True if an item with the property and value exists.
     */
-   public static containsByProperty(array: any[], name: string, value: any): boolean {
+   public static containsByProperty<T extends Record<string, unknown>>(array: T[], name: string, value: unknown): boolean {
       return this.indexByProperty(array, name, value) >= 0;
    }
 
@@ -187,7 +187,7 @@ export class ArrayUtil {
     * Gets the last item in an array.
     * @returns The last item or null if the array is null or empty.
     */
-   public static last(array: any[]): any {
+   public static last<T>(array: T[]): T | null {
       if (array && array.length > 0) {
          return array[array.length - 1];
       }
@@ -231,7 +231,7 @@ export class ArrayUtil {
    /**
     * Moves a object in an array to another index.
     */
-   public static move(array: any[], index: number, newIndex: number): void {
+   public static move<T>(array: T[], index: number, newIndex: number): void {
       if (newIndex >= array.length) {
          let k = newIndex - array.length;
          while ((k--) + 1) {
@@ -248,7 +248,7 @@ export class ArrayUtil {
     * @param index1 the index of the first item
     * @param index2 the index of the second item
     */
-   public static swap(items: any[], index1: number, index2: number): void {
+   public static swap<T>(items: T[], index1: number, index2: number): void {
       const temp = items[index1];
       items[index1] = items[index2];
       items[index2] = temp;
@@ -303,8 +303,8 @@ export class NumUtil {
     * @param n The value to check.
     * @returns True if the value is a number.
     */
-   public static isNumber(n: any): boolean {
-      return !isNaN(parseFloat(n)) && isFinite(n);
+   public static isNumber(n: unknown): boolean {
+      return !isNaN(parseFloat(n as string)) && isFinite(n as number);
    }
 
    /**
@@ -334,7 +334,7 @@ export class NumUtil {
     * @param value The value to format which can be a number or a number in string format.
     * @param options Optional formatting options.
     */
-   public static format(value: any, options?: INumberFormatOptions): string {
+   public static format(value: string | number, options?: INumberFormatOptions): string {
       let s = value.toString();
       if ('' === s) {
          return s;
@@ -397,15 +397,15 @@ export class CoreUtil {
       // tslint:enable:no-bitwise
    }
 
-   public static hasValue(anyObject: any): boolean {
-      if (typeof anyObject !== 'undefined') {
-         return anyObject != null;
+   public static hasValue(value: unknown): boolean {
+      if (typeof value !== 'undefined') {
+         return value != null;
       }
       return false;
    }
 
-   public static isUndefined(anyObject: any): boolean {
-      return typeof anyObject === 'undefined';
+   public static isUndefined(value: unknown): boolean {
+      return typeof value === 'undefined';
    }
 
    /**
@@ -477,11 +477,12 @@ export class StringUtil {
       return value.replace(/\s+$/, '');
    }
 
-   public static format(...args: any[]): string {
+   public static format(...args: unknown[]): string {
       let stringValue = 'missing';
       try {
-         stringValue = args[0];
+         stringValue = args[0] as string;
          const params = Array.prototype.slice.call(args, 1);
+         // eslint-disable-next-line @typescript-eslint/no-explicit-any
          stringValue = stringValue.replace(/{(\d+)}/g, function (): any {
             const value = params[arguments[1]];
             return (typeof value !== 'undefined' ? value : arguments[0]);
@@ -592,7 +593,7 @@ export class HttpUtil {
     * @param url2 The second URL path fragment.
     * @returns A combined URL path
     */
-   public static combine(url1: string, url2): string {
+   public static combine(url1: string, url2: string): string {
       if (!url1) {
          return url2;
       }
@@ -615,7 +616,7 @@ export class HttpUtil {
     * @param params An object to convert to a query string.
     * @returns A query string with encoded values.
     */
-   public static toQuery(params: any): string {
+   public static toQuery(params: Record<string, unknown>): string {
       let query = '';
       for (const key of Object.keys(params)) {
          if (query.length > 0) {
@@ -623,8 +624,9 @@ export class HttpUtil {
          }
          let value = params[key];
          value = value != null ? value.toString() : '';
-         if (value.length > 0) {
-            query += key + '=' + encodeURIComponent(value);
+         const strValue = String(value);
+         if (strValue.length > 0) {
+            query += key + '=' + encodeURIComponent(strValue);
          } else {
             query += key;
          }

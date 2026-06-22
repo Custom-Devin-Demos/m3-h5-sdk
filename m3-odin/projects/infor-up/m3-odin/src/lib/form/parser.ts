@@ -1,7 +1,7 @@
 import { NumUtil, StringUtil } from '../util';
 import { FormResponse, IFormResponse } from './base';
 import { FormConstants, Protocol, XmlNames } from './constants';
-import { Button, CheckBox, ComboBox, ComboBoxItem, Constraint, DatePicker, FormControl, GroupBox, Label, List, ListCell, ListColumn, ListRow, Panel, Position, TextBox } from './elements';
+import { Button, CheckBox, ComboBox, ComboBoxItem, Constraint, DatePicker, FormControl, GroupBox, Label, List, ListCell, ListColumn, ListRow, Option, Panel, Position, TextBox } from './elements';
 
 /**
  * The Node.localName property has been removed from the TypeScript typings (lib.dom.d.ts). Probably because
@@ -34,7 +34,7 @@ export class FormParser {
    private static domParser: DOMParser;
    private static counter = 0;
    private static idCounter = 0;
-   private uniqueNames: any;
+   private uniqueNames: Record<string, string>;
 
    public static parseXml(content: string): Document {
       if (!FormParser.domParser) {
@@ -72,7 +72,7 @@ export class FormParser {
    private parseUserData(node: Node, element: FormResponse) {
       const childNodes = node.childNodes;
       if (childNodes) {
-         const userData = {};
+         const userData: Record<string, string> = {};
          for (let i = 0; i < childNodes.length; i++) {
             const valueNode: DeprecatedNode = childNodes[i];
             userData[valueNode.localName] = valueNode.textContent;
@@ -654,7 +654,7 @@ export class FormParser {
    private parseObjects(nodes: NodeList, response: FormResponse, panelElement: Panel) {
       for (let i = 0; i < nodes.length; i++) {
          const node: DeprecatedNode = nodes[i];
-         let childElement: any = null;
+         let childElement: FormControl = null;
          const name = node.localName;
          switch (name) {
             case XmlNames.elementButton:
@@ -672,12 +672,12 @@ export class FormParser {
             case XmlNames.elementSortingOrderComboBox:
                childElement = this.parseComboBox(node, false);
                childElement.isSpecial = true;
-               panelElement.sortingOrderComboBox = childElement;
+               panelElement.sortingOrderComboBox = childElement as ComboBox;
                break;
             case XmlNames.elementViewComboBox:
                childElement = this.parseComboBox(node, false);
                childElement.isSpecial = true;
-               panelElement.viewComboBox = childElement;
+               panelElement.viewComboBox = childElement as ComboBox;
                break;
             case XmlNames.elementEntryField:
                childElement = this.parseTextBox(node, false, panelElement);
@@ -685,12 +685,12 @@ export class FormParser {
             case XmlNames.elementSortingOrderEntryField:
                childElement = this.parseTextBox(node, false, panelElement);
                childElement.isSpecial = true;
-               panelElement.sortingOrderTextBox = childElement;
+               panelElement.sortingOrderTextBox = childElement as TextBox;
                break;
             case XmlNames.elementViewEntryField:
                childElement = this.parseTextBox(node, false, panelElement);
                childElement.isSpecial = true;
-               panelElement.viewTextBox = childElement;
+               panelElement.viewTextBox = childElement as TextBox;
                break;
             case XmlNames.elementGroupBox:
                childElement = this.parseGroupBox(node);
@@ -768,15 +768,18 @@ export class FormParser {
       element.relatedOptions = this.parseOptions(node, XmlNames.elementRelatedOption);
    }
 
-   private parseOptions(node: Node, optionNodeName: string): any[] {
-      const options = [];
+   private parseOptions(node: Node, optionNodeName: string): Option[] {
+      const options: Option[] = [];
 
       const nodes: Node[] = XmlUtil.selectNodes(node, optionNodeName);
       if (nodes == null) { return options; }
 
-      // TODO Typings for Node
-      nodes.forEach((optionNode: any, index: number) => {
-         options.push({ option: optionNode.textContent, val: optionNode.attributes['val'].nodeValue });
+      nodes.forEach((optionNode: Node) => {
+         const el = optionNode as Element;
+         const opt = new Option();
+         opt.text = el.textContent;
+         opt.value = el.getAttribute('val');
+         options.push(opt);
       });
 
       return options;
@@ -797,9 +800,9 @@ export class XmlUtil {
       return defaultValue;
    }
 
-   // TODO Typings for Node (node: Node)?
-   public static getAttribute(node: any, name: string): string {
-      const a = node.hasAttributes() ? node.attributes.getNamedItem(name) : null;
+   public static getAttribute(node: Node, name: string): string {
+      const el = node as Element;
+      const a = el.hasAttributes ? (el.hasAttributes() ? el.attributes.getNamedItem(name) : null) : null;
       return a != null ? a.textContent : null;
    }
 

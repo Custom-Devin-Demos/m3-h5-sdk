@@ -246,7 +246,7 @@ export class IonApiServiceCore extends CoreBase implements IIonApiService {
       return status === 401 && options.ionApiRetry !== false;
    }
 
-   private resolve<T>(items: AsyncSubject<T>[], value: any): void {
+   private resolve<T>(items: AsyncSubject<T>[], value: T): void {
       for (const item of items) {
          try {
             item.next(value);
@@ -258,7 +258,7 @@ export class IonApiServiceCore extends CoreBase implements IIonApiService {
       items.splice(0, items.length);
    }
 
-   private reject<T>(items: AsyncSubject<T>[], reason: any): void {
+   private reject<T>(items: AsyncSubject<T>[], reason: unknown): void {
       for (const item of items) {
          try {
             item.error(reason);
