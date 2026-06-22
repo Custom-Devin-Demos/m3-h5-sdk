@@ -1,8 +1,9 @@
 import { FormParser } from './parser';
+import { ControlType } from './elements';
 
 /*
- * TODO: This isn't a complete test spec for FormParser!!!!
- * It's currently only there to increase coverage.
+ * Tests for FormParser: covers panel/control parsing, list parsing,
+ * session data, and error/empty responses.
  */
 describe('FormParser', () => {
     beforeEach(() => {
@@ -12,6 +13,251 @@ describe('FormParser', () => {
     it('should parse aps450 xml', () => {
         const formResponse = FormParser.parse(aps450Content);
         expect(formResponse.counter).toBe(1);
+    });
+
+    it('should increment counter on each parse', () => {
+        FormParser.parse(aps450Content);
+        const second = FormParser.parse(aps450Content);
+        expect(second.counter).toBe(2);
+    });
+
+    it('should parse session data', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        expect(formResponse.sessionId).toBe('c6a412ae82a70a7a85ad951ac72da08b');
+        expect(formResponse.instanceId).toBe('e92d41ece1e59ba3a6adc6a87572441e');
+    });
+
+    it('should parse panel', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        expect(formResponse.panels.length).toBeGreaterThan(0);
+        const panel = formResponse.panel;
+        expect(panel).toBeTruthy();
+        expect(panel.name).toBe('APA450BC');
+        expect(panel.header).toBe('APS450/B1');
+        expect(panel.description).toBe('Supplier Invoice Batch. Open');
+    });
+
+    it('should parse list in panel', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const panel = formResponse.panel;
+        expect(panel.list).toBeTruthy();
+        expect(panel.list.columns.length).toBeGreaterThan(0);
+        expect(panel.list.items.length).toBeGreaterThan(0);
+    });
+
+    it('should parse list columns', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const list = formResponse.panel.list;
+        const firstCol = list.columns[0];
+        expect(firstCol.name).toBeTruthy();
+        expect(firstCol.type).toBe(ControlType.listColumn);
+    });
+
+    it('should parse list rows', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const list = formResponse.panel.list;
+        expect(list.items.length).toBe(1);
+        const row = list.items[0];
+        expect(row.items).toBeTruthy();
+        expect(row.items.length).toBeGreaterThan(0);
+    });
+
+    it('should parse basic options', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const panel = formResponse.panel;
+        expect(panel.basicOptions).toBeTruthy();
+        expect(panel.basicOptions.length).toBeGreaterThan(0);
+        const createOption = (panel.basicOptions as any[]).find(o => o.option === 'Create');
+        expect(createOption).toBeTruthy();
+        expect(createOption.val).toBe('-1');
+    });
+
+    it('should parse related options', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const panel = formResponse.panel;
+        expect(panel.relatedOptions).toBeTruthy();
+        expect(panel.relatedOptions.length).toBeGreaterThan(0);
+    });
+
+    it('should parse controls in panel', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const panel = formResponse.panel;
+        expect(panel.controlList.length).toBeGreaterThan(0);
+    });
+
+    it('should parse simple panel with single TextBox', () => {
+        const simpleXml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Panels>
+        <Panel name="TestPanel" mode="">
+            <Objs>
+                <EFld tab="10" name="W1CUNO" hlp="CUNO" acc="WE" rfd="CUNO" browse="t">
+                    <Pos l="15" t="1" w="10" h="1"/>
+                    <Constr maxL="10" type="CHAR" uc="uc"/>
+                    TESTVALUE
+                </EFld>
+            </Objs>
+            <PHead>TEST/A</PHead>
+            <PDesc>Test Panel</PDesc>
+        </Panel>
+    </Panels>
+    <SessionData>
+        <IID>abc123</IID>
+        <SID>def456</SID>
+    </SessionData>
+    <ControlData>
+        <Focus>W1CUNO</Focus>
+    </ControlData>
+</Root>`;
+        const formResponse = FormParser.parse(simpleXml);
+        expect(formResponse.panel).toBeTruthy();
+        expect(formResponse.panel.name).toBe('TestPanel');
+        expect(formResponse.panel.header).toBe('TEST/A');
+        expect(formResponse.panel.description).toBe('Test Panel');
+        const ctrl = formResponse.panel.getControl('W1CUNO');
+        expect(ctrl).toBeTruthy();
+        expect(ctrl.type).toBe(ControlType.textBox);
+    });
+
+    it('should parse CheckBox', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Panels>
+        <Panel name="P1" mode="">
+            <Objs>
+                <ChkBox tab="20" name="WWCHK1" hlp="CHK1" acc="WE" on="on">
+                    <Pos l="15" t="2" w="3" h="1"/>
+                </ChkBox>
+            </Objs>
+            <PHead>P/A</PHead>
+            <PDesc>Test</PDesc>
+        </Panel>
+    </Panels>
+    <SessionData><IID>i1</IID><SID>s1</SID></SessionData>
+    <ControlData><Focus>WWCHK1</Focus></ControlData>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        const ctrl = formResponse.panel.getControl('WWCHK1');
+        expect(ctrl).toBeTruthy();
+        expect(ctrl.type).toBe(ControlType.checkBox);
+    });
+
+    it('should parse ComboBox', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Panels>
+        <Panel name="P1" mode="">
+            <Objs>
+                <CBox name="WWTYPE" hlp="TYPE" tab="30" cmd="KEY" val="ENTER" acc="WE">
+                    <Pos l="15" t="3" w="16" h="1"/>
+                    <CBV val="1" sel="true">1-Option One</CBV>
+                    <CBV val="2">2-Option Two</CBV>
+                </CBox>
+            </Objs>
+            <PHead>P/A</PHead>
+            <PDesc>Test</PDesc>
+        </Panel>
+    </Panels>
+    <SessionData><IID>i2</IID><SID>s2</SID></SessionData>
+    <ControlData><Focus>WWTYPE</Focus></ControlData>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        const ctrl = formResponse.panel.getControl('WWTYPE');
+        expect(ctrl).toBeTruthy();
+        expect(ctrl.type).toBe(ControlType.comboBox);
+    });
+
+    it('should parse Button', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Panels>
+        <Panel name="P1" mode="">
+            <Objs>
+                <Btn name="XTBTN1" cmd="KEY" val="ENTER" tab="50">
+                    <Pos l="1" t="5" w="10" h="1"/>
+                    Apply
+                </Btn>
+            </Objs>
+            <PHead>P/A</PHead>
+            <PDesc>Test</PDesc>
+        </Panel>
+    </Panels>
+    <SessionData><IID>i3</IID><SID>s3</SID></SessionData>
+    <ControlData><Focus>XTBTN1</Focus></ControlData>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        const ctrl = formResponse.panel.getControl('XTBTN1');
+        expect(ctrl).toBeTruthy();
+        expect(ctrl.type).toBe(ControlType.button);
+    });
+
+    it('should parse Label', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Panels>
+        <Panel name="P1" mode="">
+            <Objs>
+                <Cap id="WWTXT1" cl="t" tip="A tooltip">
+                    <Pos l="1" t="1" w="14" h="1"/>
+                    My Label
+                </Cap>
+            </Objs>
+            <PHead>P/A</PHead>
+            <PDesc>Test</PDesc>
+        </Panel>
+    </Panels>
+    <SessionData><IID>i4</IID><SID>s4</SID></SessionData>
+    <ControlData><Focus>WWTXT1</Focus></ControlData>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        const controls = formResponse.panel.controlList;
+        const label = controls.find(c => c.type === ControlType.label);
+        expect(label).toBeTruthy();
+    });
+
+    it('should handle empty panels XML', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Panels>
+    </Panels>
+    <SessionData><IID>i5</IID><SID>s5</SID></SessionData>
+    <ControlData></ControlData>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        expect(formResponse.panels.length).toBe(0);
+    });
+
+    it('should handle response with no session data', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Result>0</Result>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        expect(formResponse.sessionId).toBeFalsy();
+        expect(formResponse.result).toBe(0);
+    });
+
+    it('should parse error result', () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<Root mcv="1.0">
+    <Result>-1</Result>
+    <Msg>Access denied</Msg>
+</Root>`;
+        const formResponse = FormParser.parse(xml);
+        expect(formResponse.result).toBe(-1);
+        expect(formResponse.message).toBe('Access denied');
+    });
+
+    it('should parse panel sequence', () => {
+        const formResponse = FormParser.parse(aps450Content);
+        const panel = formResponse.panel;
+        expect(panel.panelSequence).toBeTruthy();
+    });
+
+    it('should parseXml return a valid document', () => {
+        const doc = FormParser.parseXml('<Root><Item>test</Item></Root>');
+        expect(doc).toBeTruthy();
+        expect(doc.getElementsByTagName('Item').length).toBe(1);
     });
 });
 
