@@ -16,7 +16,7 @@ export class SohoAppComponent extends CoreBase implements OnInit {
       super('SohoAppComponent');
       Log.setDebug();
       Soho.Locale.culturesPath = 'assets/ids-enterprise/js/cultures/';
-      return Soho.Locale.set('en-US').catch(err => Log.error("Failed to set IDS Locale", err));
+      return Soho.Locale.set('en-US').catch(err => Log.error('Failed to set IDS Locale', err));
    }
 
    ngOnInit(): void {

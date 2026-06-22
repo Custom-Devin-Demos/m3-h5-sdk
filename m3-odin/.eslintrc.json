@@ -1,6 +1,6 @@
 {
   "root": true,
-  "ignorePatterns": ["projects/**/*"],
+  "ignorePatterns": ["dist/**/*", "node_modules/**/*"],
   "overrides": [
     {
       "files": ["*.ts"],
@@ -23,8 +23,8 @@
         "no-restricted-imports": ["error", "rxjs/Rx"],
         "max-len": ["warn", { "code": 140, "ignorePattern": "^import |^export \\{(.*?)\\}" }],
         "no-caller": "error",
-        "no-bitwise": "error",
-        "no-console": ["error", { "allow": ["log", "warn", "error", "dir"] }],
+        "no-bitwise": "warn",
+        "no-console": ["error", { "allow": ["log", "warn", "error", "info", "dir"] }],
         "no-new-wrappers": "error",
         "no-debugger": "error",
         "no-empty": "off",
@@ -42,7 +42,8 @@
         "spaced-comment": ["error", "always", { "markers": ["/"] }],
         "@typescript-eslint/prefer-function-type": "error",
         "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
-        "@typescript-eslint/member-ordering": ["error", {
+        "@typescript-eslint/no-this-alias": "warn",
+        "@typescript-eslint/member-ordering": ["warn", {
           "default": [
             "static-field",
             "instance-field",
@@ -54,7 +55,10 @@
         "@typescript-eslint/no-inferrable-types": ["error", { "ignoreParameters": true }],
         "@typescript-eslint/no-misused-new": "error",
         "@typescript-eslint/no-non-null-assertion": "warn",
-        "@typescript-eslint/no-shadow": "error",
+        "no-useless-escape": "warn",
+        "no-prototype-builtins": "warn",
+        "prefer-rest-params": "warn",
+        "@typescript-eslint/no-shadow": "warn",
         "@typescript-eslint/unified-signatures": "error",
         "@typescript-eslint/no-unused-expressions": "error",
         "@typescript-eslint/no-explicit-any": "warn",

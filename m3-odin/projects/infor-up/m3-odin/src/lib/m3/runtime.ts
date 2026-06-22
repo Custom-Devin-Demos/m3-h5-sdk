@@ -79,9 +79,7 @@ export class FormatUtil {
          format = options.dateFormat || format;
       }
 
-      const toString = (value: number): string => {
-         return value < 10 ? '0' + value : '' + value;
-      };
+      const toString = (value: number): string => value < 10 ? '0' + value : '' + value;
 
       const isShortYear = format.length === 6;
       const yearString = date.getFullYear() + '';

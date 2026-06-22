@@ -67,14 +67,12 @@ describe('MI Service Core', () => {
     it('should execute to refersh token (success)', () => {
         const httpService = new AjaxHttpService();
         const httpResponse = { status: 200, body: 'bar' } as IHttpResponse;
-        const spyExecute = spyOn(httpService, 'execute').and.callFake(() => {
-            return of(httpResponse);
-        });
+        const spyExecute = spyOn(httpService, 'execute').and.callFake(() => of(httpResponse));
         const service = new MIServiceCore(httpService);
         const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { { } });
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
         const subject = new AsyncSubject<IMIResponse>();
-        const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
+        const expectedHttpRequest = { cache: false, method: 'GET', url: `${request['baseUrl']}/m3api-rest/csrf` };
 
         service['executeRefreshToken'](request, subject);
         expect(spyExecute).toHaveBeenCalledTimes(1);
@@ -88,14 +86,12 @@ describe('MI Service Core', () => {
     it('should execute to refersh token (fail with 404)', () => {
         const httpService = new AjaxHttpService();
         const httpResponse = { status: 404, body: 'bar' } as IHttpResponse;
-        const spyExecute = spyOn(httpService, 'execute').and.callFake(() => {
-            return throwError(() => (httpResponse));
-        });
+        const spyExecute = spyOn(httpService, 'execute').and.callFake(() => throwError(() => (httpResponse)));
         const service = new MIServiceCore(httpService);
         const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { });
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
         const subject = new AsyncSubject<IMIResponse>();
-        const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
+        const expectedHttpRequest = { cache: false, method: 'GET', url: `${request['baseUrl']}/m3api-rest/csrf` };
 
         service['executeRefreshToken'](request, subject);
         expect(spyExecute).toHaveBeenCalledTimes(1);
@@ -109,13 +105,11 @@ describe('MI Service Core', () => {
     it('should execute to refersh token (fail with 401)', (done) => {
         const httpService = new AjaxHttpService();
         const httpResponse = { status: 401, body: 'bar' } as IHttpResponse;
-        const spyExecute = spyOn(httpService, 'execute').and.callFake(() => {
-            return throwError(() => (httpResponse));
-        });
+        const spyExecute = spyOn(httpService, 'execute').and.callFake(() => throwError(() => (httpResponse)));
         const service = new MIServiceCore(httpService);
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
         const subject = new AsyncSubject<IMIResponse>();
-        const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
+        const expectedHttpRequest = { cache: false, method: 'GET', url: `${request['baseUrl']}/m3api-rest/csrf` };
 
         service['executeRefreshToken'](request, subject);
         expect(spyExecute).toHaveBeenCalledTimes(1);
@@ -331,7 +325,7 @@ describe('MI Service Core', () => {
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
         const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => of({}));
         const error = 'foo error';
-        const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => { throw error });
+        const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => { throw error; });
         const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 

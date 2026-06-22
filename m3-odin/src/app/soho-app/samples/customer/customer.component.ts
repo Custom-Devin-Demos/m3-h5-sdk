@@ -134,7 +134,11 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
    }
 
    private updateGridData() {
-      this.datagrid ? this.datagrid.dataset = this.items : this.datagridOptions.dataset = this.items;
+      if (this.datagrid) {
+         this.datagrid.dataset = this.items;
+      } else {
+         this.datagridOptions.dataset = this.items;
+      }
    }
 
    private getDetails(selectedCustomer: MIRecord) {
@@ -167,7 +171,11 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
    }
 
    private setBusy(isBusy: boolean, isDetail?: boolean) {
-      isDetail ? this.isDetailBusy = isBusy : this.isBusy = isBusy;
+      if (isDetail) {
+         this.isDetailBusy = isBusy;
+      } else {
+         this.isBusy = isBusy;
+      }
    }
 
    private handleError(message: string, error?: any) {

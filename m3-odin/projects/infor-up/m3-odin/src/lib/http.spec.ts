@@ -6,7 +6,7 @@ describe('AjaxHttpService', () => {
     it('should execute request and fail', (done) => {
         const service = new AjaxHttpService();
         const request: IHttpRequest = { url: '', method: '' };
-        const response = { body: '', ok: false, status: 500, statusText: "Exception", url: '', };
+        const response = { body: '', ok: false, status: 500, statusText: 'Exception', url: '', };
 
         service.execute(request).subscribe({
             next: null!, error: (err) => {
@@ -20,7 +20,7 @@ describe('AjaxHttpService', () => {
         const open = spyOn(XMLHttpRequest.prototype as any, 'open').and.callFake(() => { });
         const event = {} as Event;
         const send = spyOn(XMLHttpRequest.prototype as any, 'send').and.callFake(() => {
-            XMLHttpRequest.prototype.readyState === 4;
+            (XMLHttpRequest.prototype as any).readyState = 4;
             XMLHttpRequest.prototype.onreadystatechange!(event);
         });
         const setRequestHeader = spyOn(XMLHttpRequest.prototype as any, 'setRequestHeader').and.callFake(() => { });
@@ -45,7 +45,7 @@ describe('AjaxHttpService', () => {
         const open = spyOn(XMLHttpRequest.prototype as any, 'open').and.callFake(() => { });
         const event = {} as Event;
         const send = spyOn(XMLHttpRequest.prototype as any, 'send').and.callFake(() => {
-            XMLHttpRequest.prototype.readyState === 4;
+            (XMLHttpRequest.prototype as any).readyState = 4;
             XMLHttpRequest.prototype.onreadystatechange!(event);
         });
         const setRequestHeader = spyOn(XMLHttpRequest.prototype as any, 'setRequestHeader').and.callFake(() => { });
