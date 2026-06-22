@@ -81,14 +81,10 @@ export async function waitForMneCookies(page: puppeteer.Page): Promise<Cookie[]>
     }, 1000);
   });
 
-  // TODO - type this: puppeteer.Page
-  async function getAllCookies(_page: any): Promise<Cookie[]> {
-
-    const getAllCookiesResponse = await _page
-      ._client()
-      .send("Network.getAllCookies");
+  async function getAllCookies(_page: puppeteer.Page): Promise<Cookie[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const getAllCookiesResponse = await (_page as any)._client().send("Network.getAllCookies");
     return getAllCookiesResponse.cookies;
-
   }
 
   function mneSessionCookie(cookie: Cookie) {

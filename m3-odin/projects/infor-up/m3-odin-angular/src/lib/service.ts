@@ -32,10 +32,9 @@ export class MIService extends CoreBase implements IMIService {
 
    private instance: IMIService;
 
-   // TODO Inject Angular common HTTP once we have verified the Ajax HTTP implementation
-   constructor() {
+   constructor(http: HttpClient, @Inject(IonApiConfig) @Optional() config?: IIonApiConfig) {
       super('MIService');
-      this.instance = new MIServiceCore();
+      this.instance = new MIServiceCore(new HttpServiceWrapper(http, config));
    }
 
    /**
@@ -176,10 +175,9 @@ export class UserService extends CoreBase implements IUserService {
 export class FormService extends CoreBase implements IFormService {
    private instance: IFormService;
 
-   // TODO Inject Angular common HTTP once we have verified the Ajax HTTP implementation
-   constructor(private userService: UserService) {
+   constructor(private userService: UserService, http: HttpClient, @Inject(IonApiConfig) @Optional() config?: IIonApiConfig) {
       super('FormService');
-      this.instance = new FormServiceCore(null, userService.getUserService());
+      this.instance = new FormServiceCore(new HttpServiceWrapper(http, config), userService.getUserService());
    }
 
    /**

@@ -1,4 +1,5 @@
 
+import { Log } from './log';
 import { INumberFormatOptions } from './types';
 
 /**
@@ -487,8 +488,7 @@ export class StringUtil {
             return (typeof value !== 'undefined' ? value : arguments[0]);
          });
       } catch (ex) {
-         // TODO Log?
-         // Log.error('Failed to format string. Args: ' + args);
+         Log.warning('StringUtil.format: Failed to format string. Args: ' + args);
       }
       return stringValue;
    }

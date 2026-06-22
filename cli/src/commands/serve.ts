@@ -20,8 +20,9 @@ async function serveBasicProject(options: IServeOptions) {
    const configWithDevServerEntry = addWebpackClientEntry(baseConfig, options.port);
    const webpackCompiler = webpack(configWithDevServerEntry);
    const odinConfig = readConfig();
-   delete odinConfig.projectName; // TODO: webpack-dev-server does not allow additional properties. Find another place to store projectName.
-   const devServerConfig: WebpackDevServer.Configuration = odinConfig;
+   // webpack-dev-server Configuration type does not allow extra properties; projectName is stored separately in odin.json
+   const { projectName, ...devServerCompatConfig } = odinConfig;
+   const devServerConfig: WebpackDevServer.Configuration = devServerCompatConfig;
    const server = new WebpackDevServer(webpackCompiler, {
       ...devServerConfig,
    });

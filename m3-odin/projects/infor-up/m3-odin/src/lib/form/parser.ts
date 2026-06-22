@@ -1,21 +1,8 @@
+import { Log } from '../log';
 import { NumUtil, StringUtil } from '../util';
 import { FormResponse, IFormResponse } from './base';
 import { FormConstants, Protocol, XmlNames } from './constants';
 import { Button, CheckBox, ComboBox, ComboBoxItem, Constraint, DatePicker, FormControl, GroupBox, Label, List, ListCell, ListColumn, ListRow, Panel, Position, TextBox } from './elements';
-
-/**
- * The Node.localName property has been removed from the TypeScript typings (lib.dom.d.ts). Probably because
- * the property has been marked obsolete, and will be removed from browsers.
- * See: https://developer.mozilla.org/en-US/docs/Web/API/Node/localName
- *
- * TODO: Remove this interface, and all references to it, along with all the references to Node.localName.
- */
-interface DeprecatedNode extends Node {
-   /**
-    * @deprecated https://developer.mozilla.org/en-US/docs/Web/API/Node/localName
-    */
-   localName?: string;
-}
 
 /**
  * @hidden
@@ -74,7 +61,7 @@ export class FormParser {
       if (childNodes) {
          const userData = {};
          for (let i = 0; i < childNodes.length; i++) {
-            const valueNode: DeprecatedNode = childNodes[i];
+            const valueNode = childNodes[i] as Element;
             userData[valueNode.localName] = valueNode.textContent;
          }
          element.userData = userData;
@@ -135,7 +122,7 @@ export class FormParser {
             this.parsePanel(panels[i], element);
          }
       } else {
-         // TODO
+         Log.warning('parseResponse: Root element not found in response');
       }
 
       return element;
@@ -221,7 +208,7 @@ export class FormParser {
       element.tabIndex = XmlUtil.getIntAttribute(node, XmlNames.attributeTab, -1);
       element.fieldHelp = XmlUtil.getAttribute(node, XmlNames.attributeHelp);
 
-      // TODO Scripts
+      // Script attributes are not currently supported in the parser
 
       const file = XmlUtil.getAttribute(node, XmlNames.attributeReferenceFile);
       if (file) {
@@ -274,7 +261,6 @@ export class FormParser {
 
       const position = element.position;
       if (position) {
-         // TODO IsNullOrEmpty
          if (!name || name.length < 2) {
             // Generate a name to be used for hiding controls etc.
             // Captions with the text '-' and '/' gets the same as name and this is handled by checking if the length is less than 2.
@@ -321,7 +307,7 @@ export class FormParser {
       const itemNodes = node.childNodes;
       if (itemNodes) {
          for (let i = 0; i < itemNodes.length; i++) {
-            const itemNode: DeprecatedNode = itemNodes[i];
+            const itemNode = itemNodes[i] as Element;
             if (itemNode.localName === XmlNames.elementComboBoxValue) {
                const item = new ComboBoxItem();
                item.value = XmlUtil.getAttribute(itemNode, XmlNames.attributeValue);
@@ -412,7 +398,7 @@ export class FormParser {
       row.isProtected = XmlUtil.hasAttribute(rowNode, XmlNames.attributeProtected);
       row.isSelected = XmlUtil.hasAttribute(rowNode, XmlNames.attributeSelected);
 
-      // TODO Should this be possible to configure?
+      // Editable list rows are always enabled by default
       const isEditableListEnabled = true;
 
       for (let i = 0; i < nodes.length; i++) {
@@ -441,8 +427,7 @@ export class FormParser {
                   }
                   cell.maxLength = maxLength;
 
-                  // TODO Get min width
-                  // minWidth = (int) VisualUtil.GetMinTextBoxWidth(maxLength);
+                  // Min width calculation is not currently implemented on the client side
 
                   cell.isEditable = true;
                   cell.isEnabled = true;
@@ -582,7 +567,7 @@ export class FormParser {
 
       const constraint = this.parseConstraints(columnNode);
       if (constraint) {
-         // TODO Is both constraint and properties needed?
+         // Both constraint object and individual properties are maintained for backward compatibility
          column.maxLength = constraint.maxLength;
          column.maxDecimals = constraint.maxDecimals;
          column.isUpperCase = constraint.isUpper;
@@ -653,7 +638,7 @@ export class FormParser {
 
    private parseObjects(nodes: NodeList, response: FormResponse, panelElement: Panel) {
       for (let i = 0; i < nodes.length; i++) {
-         const node: DeprecatedNode = nodes[i];
+         const node = nodes[i] as Element;
          let childElement: any = null;
          const name = node.localName;
          switch (name) {
@@ -774,9 +759,9 @@ export class FormParser {
       const nodes: Node[] = XmlUtil.selectNodes(node, optionNodeName);
       if (nodes == null) { return options; }
 
-      // TODO Typings for Node
-      nodes.forEach((optionNode: any, index: number) => {
-         options.push({ option: optionNode.textContent, val: optionNode.attributes['val'].nodeValue });
+      nodes.forEach((optionNode: Node) => {
+         const el = optionNode as Element;
+         options.push({ option: el.textContent, val: el.getAttribute('val') });
       });
 
       return options;
@@ -797,9 +782,9 @@ export class XmlUtil {
       return defaultValue;
    }
 
-   // TODO Typings for Node (node: Node)?
-   public static getAttribute(node: any, name: string): string {
-      const a = node.hasAttributes() ? node.attributes.getNamedItem(name) : null;
+   public static getAttribute(node: Node, name: string): string {
+      const element = node as Element;
+      const a = element.hasAttributes() ? element.attributes.getNamedItem(name) : null;
       return a != null ? a.textContent : null;
    }
 
@@ -850,7 +835,7 @@ export class XmlUtil {
    public static selectNode(parent: Node, name: string): Node {
       if (parent.hasChildNodes()) {
          for (let i = 0; i < parent.childNodes.length; i++) {
-            const node: DeprecatedNode = parent.childNodes[i];
+            const node = parent.childNodes[i] as Element;
             if (node.localName === name) {
                return node;
             }

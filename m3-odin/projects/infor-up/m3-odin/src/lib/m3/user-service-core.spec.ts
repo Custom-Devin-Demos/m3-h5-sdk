@@ -319,7 +319,7 @@ describe('UserServiceCore', () => {
     });
 
     it('should return erroneous user context', (done) => {
-        // TODO: isUserContextAvailable seems everytime true
+        // Test the error path when user context is explicitly marked unavailable
         const userContext = { m3User: 'foo' } as IUserContext;
         userService['userContext'] = userContext;
         userService['isUserContextAvailable'] = false;

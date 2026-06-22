@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { CoreBase, HttpUtil, IIonApiRequest, IIonApiResponse } from '@infor-up/m3-odin';
+import { CoreBase, HttpUtil, IIonApiRequest, IIonApiResponse, Log } from '@infor-up/m3-odin';
 import { IonApiService } from '@infor-up/m3-odin-angular';
 
 interface ISocialUser {
@@ -49,10 +49,11 @@ export class IonApiSocialSampleComponent extends CoreBase {
       this.ionApiService.execute(request).subscribe((response: IIonApiResponse) => {
          if (!response.body.ErrorList) {
             this.updateUser(response.body as IUserDetailResponse);
+         } else {
+            Log.error('loadUser: Error in response: ' + JSON.stringify(response.body.ErrorList));
          }
-         // TODO Error
       }, (response: IIonApiResponse) => {
-         // TODO Error
+         Log.error('loadUser: Request failed with status ' + response.status);
       });
    }
 
