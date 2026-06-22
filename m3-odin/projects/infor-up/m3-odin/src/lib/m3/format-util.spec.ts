@@ -39,6 +39,6 @@ describe('FormatUtil', () => {
         Configuration.update({ firstActiveDate: new Date(2001, 0, 1) } as IUserContext);
         expect(FormatUtil.parseDate('220101', { useCalendar: true })).toEqual(new Date(2022, 0, 1));
 
-        expect(() => { FormatUtil.parseDate('22220101T00:00:00Z') }).toThrowError('Invalid format and/or value, format=yyMMdd value=22220101T00:00:00Z');
+        expect(() => { FormatUtil.parseDate('22220101T00:00:00Z'); }).toThrowError('Invalid format and/or value, format=yyMMdd value=22220101T00:00:00Z');
     });
 });

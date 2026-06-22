@@ -242,7 +242,7 @@ export class MIUtil {
     *
     */
    public static metadataToArray(metadataMap: IMIMetadataMap): IMIMetadataInfo[] {
-      const array = new Array();
+      const array = [];
       for (const field in metadataMap) {
          if (metadataMap.hasOwnProperty(field)) {
             const metadata = metadataMap[field];
@@ -629,7 +629,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       const metadata = items.reduce((acc, { FLNM, FLDS, LENG, TYPE }) => {
          if (!outputFields || outputFields.length === 0 || outputFields.includes(FLNM)) {
             // Create MIMetadataInfo instances so they have the isString(), isNumeric(), isDate() methods
-            acc[FLNM] = new MIMetadataInfo(FLNM, Number.parseInt(LENG), TYPE, FLDS);
+            acc[FLNM] = new MIMetadataInfo(FLNM, Number.parseInt(LENG, 10), TYPE, FLDS);
          }
          return acc;
       }, {});
@@ -820,11 +820,13 @@ export class MIServiceCore extends CoreBase implements IMIService {
             // For v2, metadata is only stored at the root response level
 
             for (const name in record) {
-               const value = record[name]?.trimEnd();
-               if (typedOutput && metadata) {
-                  miRecord[name] = this.getTypedValue(name, value, metadata);
-               } else {
-                  miRecord[name] = value;
+               if (Object.prototype.hasOwnProperty.call(record, name)) {
+                  const value = record[name]?.trimEnd();
+                  if (typedOutput && metadata) {
+                     miRecord[name] = this.getTypedValue(name, value, metadata);
+                  } else {
+                     miRecord[name] = value;
+                  }
                }
             }
 

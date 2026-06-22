@@ -36,12 +36,12 @@ describe('CommonUtil via UserServiceCore', () => {
             { m3Format: 'DMY', dateFormat: 'ddMMyy' },
             { m3Format: 'DDMMYY', dateFormat: 'ddMMyy' },
             { m3Format: 'DDMMYYYY', dateFormat: 'ddMMyyyy' },
-        ]
+        ];
 
         formats.forEach((o) => {
             const context = { DTFM: o.m3Format } as IUserContext;
             userService['addAliases'](context);
             expect(context.dateFormat).toBe(o.dateFormat);
-        })
+        });
     });
 });

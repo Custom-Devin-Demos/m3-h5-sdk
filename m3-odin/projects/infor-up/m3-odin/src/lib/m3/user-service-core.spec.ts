@@ -77,7 +77,7 @@ describe('UserServiceCore', () => {
     });
 
     it('should act on message', () => {
-        const dataJson: IMessage = { m3Command: 'user', m3Response: { m3User: 'foo', principalUser: 'bar', userContext: { hello: 'user' } } }
+        const dataJson: IMessage = { m3Command: 'user', m3Response: { m3User: 'foo', principalUser: 'bar', userContext: { hello: 'user' } } };
         const data = JSON.stringify(dataJson);
         const userContext: IUserContext = { hasError: () => false };
         const spyLogDebug = spyOn(userService as any, 'logDebug').and.callFake((message) => {
@@ -300,7 +300,7 @@ describe('UserServiceCore', () => {
         expect(userService['userContext']).toBe(userContext);
         expect(spyUpdateUserContext).toHaveBeenCalled();
         expect(spyLogInfo).toHaveBeenCalled();
-    })
+    });
 
     it('should build and set user context', () => {
         const item = { user: 'foo' };
@@ -403,4 +403,4 @@ describe('UserServiceCore', () => {
         const userContext = new UserContext();
         expect(userService['createUserContext'](item)).toEqual(Object.assign(userContext, item));
     });
-})
+});

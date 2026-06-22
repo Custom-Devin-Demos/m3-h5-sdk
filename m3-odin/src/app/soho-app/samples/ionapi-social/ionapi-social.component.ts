@@ -13,7 +13,7 @@ interface ISocialUser {
 interface IUserDetailResponse {
    UserDetailList: ISocialUser[];
    Status: number;
-   ErrorList: {}[];
+   ErrorList: Record<string, unknown>[];
 }
 
 @Component({

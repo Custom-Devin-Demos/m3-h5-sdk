@@ -153,7 +153,7 @@ export class ArrayUtil {
    /**
     * Gets the item matching the predicate.
     */
-   public static itemByPredicate<T>(array: T[], predicate: (item: T) => Object) {
+   public static itemByPredicate<T>(array: T[], predicate: (item: T) => object) {
       for (let i = 0; i < array.length; i++) {
          if (predicate(array[i])) {
             return array[i];
@@ -165,7 +165,7 @@ export class ArrayUtil {
    /**
     * Filters an array based on a predicate.
     */
-   public static filterByPredicate<T>(array: T[], predicate: (item: T) => Object): T[] {
+   public static filterByPredicate<T>(array: T[], predicate: (item: T) => object): T[] {
       const target: T[] = [];
       for (let i = 0; i < array.length; i++) {
          if (predicate(array[i])) {

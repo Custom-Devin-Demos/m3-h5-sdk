@@ -71,9 +71,7 @@ describe('Log', () => {
 
     it('should return log entry', () => {
         const time = 'TIME';
-        spyOn(Log as any, 'getTime').and.callFake(() => {
-            return time;
-        });
+        spyOn(Log as any, 'getTime').and.callFake(() => time);
 
         expect(Log.getLogEntry(Log.levelFatal, message, error)).toContain(`[${time}] ${Log['prefixes'][0]} ${message} ${error.name}: ${error.message}`);
         const msg = 'Other message';

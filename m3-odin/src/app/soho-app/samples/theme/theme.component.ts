@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, ViewChild, OnInit } from '@angular/core';
 import { UserService } from '@infor-up/m3-odin-angular';
 import { SohoMessageService, SohoPersonalizeDirective } from 'ids-enterprise-ng';
 import { first } from 'rxjs/operators';
@@ -6,7 +6,7 @@ import { first } from 'rxjs/operators';
 @Component({
    templateUrl: './theme.component.html'
 })
-export class ThemeSampleComponent {
+export class ThemeSampleComponent implements OnInit {
 
    @ViewChild(SohoPersonalizeDirective, { static: true }) personalize: SohoPersonalizeDirective;
    colors: SohoPersonalizationColors;
@@ -14,7 +14,7 @@ export class ThemeSampleComponent {
 
    fetchingContext = false;
 
-   private _colorId = "default";
+   private _colorId = 'default';
 
    get themeId() {
       return this.personalize.currentTheme.id;
@@ -29,7 +29,7 @@ export class ThemeSampleComponent {
    }
 
    set colorId(id: string) {
-      const color = this.colors[id]
+      const color = this.colors[id];
       if (color && color.value) {
          this.personalize.colors = {
             header: color.value,
@@ -56,10 +56,10 @@ export class ThemeSampleComponent {
             this.colorId = theme.toLowerCase();
          } else {
             const ref = this.messageService.alert({
-               title: "Theme not detected",
-               message: "The 'theme' property may not be a part of the user context in some situations. See documentation for IUserContext.theme",
+               title: 'Theme not detected',
+               message: 'The \'theme\' property may not be a part of the user context in some situations. See documentation for IUserContext.theme',
                buttons: [{
-                  text: "OK",
+                  text: 'OK',
                   isDefault: true,
                   click: () => ref.close(),
                }],

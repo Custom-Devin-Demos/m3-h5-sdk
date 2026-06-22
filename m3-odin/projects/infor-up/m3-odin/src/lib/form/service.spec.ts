@@ -1,10 +1,10 @@
-import { AsyncSubject, BehaviorSubject, Observable, of, Subject, throwError } from "rxjs";
-import { FormServiceCore, IBookmark, IEnvironmentContext, IFormRequest, ISearchRequest } from "../form";
-import { Bookmark, FormResponse, IFormResponse, ITranslationItem, ITranslationJob, ITranslationRequest, ITranslationResponse } from "./base";
-import { Translator } from "./runtime";
-import { IUserContext, IUserService } from "../m3";
-import { IHttpRequest, IHttpResponse, IHttpService } from "../types";
-import { FormParser } from "./parser";
+import { AsyncSubject, BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
+import { FormServiceCore, IBookmark, IEnvironmentContext, IFormRequest, ISearchRequest } from '../form';
+import { Bookmark, FormResponse, IFormResponse, ITranslationItem, ITranslationJob, ITranslationRequest, ITranslationResponse } from './base';
+import { Translator } from './runtime';
+import { IUserContext, IUserService } from '../m3';
+import { IHttpRequest, IHttpResponse, IHttpService } from '../types';
+import { FormParser } from './parser';
 
 class HttpServiceMock implements IHttpService {
     execute(request: IHttpRequest): Observable<IHttpResponse> {
@@ -26,7 +26,7 @@ describe('FormServiceCore', () => {
     });
 
     it('should call executeWithSession from executeCommand', () => {
-        const formRequest = { commandType: 'Hello', commandValue: 'bar', params: 'foo' }
+        const formRequest = { commandType: 'Hello', commandValue: 'bar', params: 'foo' };
 
         const executeWithSession = spyOn(formService as any, 'executeWithSession').and.callFake((request) => {
             expect(request).toEqual(formRequest);
@@ -38,7 +38,7 @@ describe('FormServiceCore', () => {
 
 
     it('should call executeWithSession from executeRequest', () => {
-        const formRequest = { commandType: 'Hello', commandValue: 'bar', params: 'foo' }
+        const formRequest = { commandType: 'Hello', commandValue: 'bar', params: 'foo' };
 
         const executeWithSession = spyOn(formService as any, 'executeWithSession').and.callFake((request) => {
             expect(request).toBe(formRequest);
@@ -67,13 +67,13 @@ describe('FormServiceCore', () => {
         });
 
         // Check stateful
-        formRequest.params = Bookmark.toParams(bookmarkStateful, {} as IUserContext),
-            formService.executeBookmark(bookmarkStateful);
+        formRequest.params = Bookmark.toParams(bookmarkStateful, {} as IUserContext);
+        formService.executeBookmark(bookmarkStateful);
         expect(executeWithSession).toHaveBeenCalled();
 
         // Check stateless
-        formRequest.params = Bookmark.toParams(bookmarkStateless, {} as IUserContext),
-            formService.executeBookmark(bookmarkStateless);
+        formRequest.params = Bookmark.toParams(bookmarkStateless, {} as IUserContext);
+        formService.executeBookmark(bookmarkStateless);
         expect(executeWithSession).toHaveBeenCalled();
     });
 
@@ -254,9 +254,7 @@ describe('FormServiceCore', () => {
         const spyLogError = spyOn(formService as any, 'logError').and.callFake((message) => {
             expect(message).toBe('getEnvironmentContext: Unable to get user information from H5. Verify that the H5 version is supported.');
         });
-        const spyCommand = spyOn(formService as any, 'command').and.callFake((type, value): Observable<IFormResponse> => {
-            return of({} as IFormResponse);
-        });
+        const spyCommand = spyOn(formService as any, 'command').and.callFake((type, value): Observable<IFormResponse> => of({} as IFormResponse));
 
         formService.getEnvironmentContext().subscribe({
             next: null!, error: context => {
@@ -280,9 +278,7 @@ describe('FormServiceCore', () => {
         const spyLogError = spyOn(formService as any, 'logError').and.callFake((message) => {
             expect(message).toBe('getEnvironmentContext: Get user information MvxMCSvt?CMDTP=USER&CMDVAL=M3USER_OPT failed.');
         });
-        const spyCommand = spyOn(formService as any, 'command').and.callFake((type, value): Observable<IFormResponse> => {
-            return throwError(() => new Error('error'));
-        });
+        const spyCommand = spyOn(formService as any, 'command').and.callFake((type, value): Observable<IFormResponse> => throwError(() => new Error('error')));
 
         formService.getEnvironmentContext().subscribe({
             next: null!, error: context => {
@@ -371,7 +367,7 @@ describe('FormServiceCore', () => {
                 expect(resp).toBe(response);
                 done();
             }
-        })
+        });
         formService['rejectPending'](response);
     });
 
@@ -380,7 +376,7 @@ describe('FormServiceCore', () => {
         formService['logon']().subscribe((response) => {
             expect(response).toBeDefined();
             done();
-        })
+        });
     });
 
     it('should sucessfully logon without existing session, userContext, userSession in logon', (done) => {
@@ -409,7 +405,7 @@ describe('FormServiceCore', () => {
             expect(spyProcessPending).toHaveBeenCalled();
             expect(spyLogDebug).toHaveBeenCalled();
             done();
-        })
+        });
     });
 
     it('should erroneous logon without existing session, userContext, userSession in logon', (done) => {
@@ -473,7 +469,7 @@ describe('FormServiceCore', () => {
             expect(spyProcessPending).toHaveBeenCalled();
             expect(spyLogDebug).toHaveBeenCalled();
             done();
-        })
+        });
     });
 
     it('should erroneous logon without existing session, userContext but userSession in logon', (done) => {
@@ -541,7 +537,7 @@ describe('FormServiceCore', () => {
         const spyCommand = spyOn(formService as any, 'command').and.callFake((type, value) => {
             expect(type).toBe('QUIT');
             expect(value).toBeNull();
-            return subject.asObservable()
+            return subject.asObservable();
         });
         formService['hasSession'] = true;
         formService['logoff']().subscribe((resp) => {
@@ -590,9 +586,9 @@ describe('FormServiceCore', () => {
         const spyExecute = spyOn(formService as any, 'execute').and.callFake((req) => {
             expect(req).toBe(request);
             return of(response);
-        })
+        });
         const spyLogDebug = spyOn(formService as any, 'logDebug').and.callFake((message) => {
-            expect(message).toBe('executeWithSession: Using existing session')
+            expect(message).toBe('executeWithSession: Using existing session');
         });
 
         formService['executeWithSession'](request).subscribe((resp) => {
@@ -612,9 +608,9 @@ describe('FormServiceCore', () => {
             req.subject.next(response);
             req.subject.complete();
             return 1;
-        })
+        });
         const spyLogDebug = spyOn(formService as any, 'logDebug').and.callFake((message) => {
-            expect(message).toBe('executeWithSession: No session, execution delayed.')
+            expect(message).toBe('executeWithSession: No session, execution delayed.');
         });
         const spyLogon = spyOn(formService as any, 'logon').and.callFake(() => { });
 
@@ -769,10 +765,8 @@ describe('FormServiceCore', () => {
 
     it('should parse response', () => {
         const request = { commandType: 'LOGON' } as IFormRequest;
-        const response = { message: 'hello', sessionId: '12345', userData: 'user', principalUser: 'prince', request } as FormResponse
-        const spyParse = spyOn(FormParser, 'parse').and.callFake(() => {
-            return response;
-        });
+        const response = { message: 'hello', sessionId: '12345', userData: 'user', principalUser: 'prince', request } as FormResponse;
+        const spyParse = spyOn(FormParser, 'parse').and.callFake(() => response);
         const spyUpdateUserContextAfterLogon = spyOn(formService as any, 'updateUserContextAfterLogon').and.callFake((userData, principalUser) => {
             expect(userData).toBe(response.userData);
             expect(principalUser).toBe(response.principalUser);
