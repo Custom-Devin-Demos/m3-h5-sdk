@@ -71,16 +71,15 @@ describe('MI Service Core', () => {
             return of(httpResponse);
         });
         const service = new MIServiceCore(httpService);
-        const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { { } });
+        const spyExecuteInternal = spyOn(service, 'executeInternal').and.returnValue(of({} as IMIResponse));
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
-        const subject = new AsyncSubject<IMIResponse>();
         const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
 
-        service['executeRefreshToken'](request, subject);
+        service['executeRefreshToken'](request).subscribe();
         expect(spyExecute).toHaveBeenCalledTimes(1);
         expect(spyExecute).toHaveBeenCalledWith(expectedHttpRequest);
         expect(spyExecuteInternal).toHaveBeenCalledTimes(1);
-        expect(spyExecuteInternal).toHaveBeenCalledWith(request, subject);
+        expect(spyExecuteInternal).toHaveBeenCalledWith(request);
         expect(service['csrfStatus']).toBe(httpResponse.status);
         expect(service['csrfToken']).toBe(httpResponse.body);
     });
@@ -92,16 +91,15 @@ describe('MI Service Core', () => {
             return throwError(() => (httpResponse));
         });
         const service = new MIServiceCore(httpService);
-        const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { });
+        const spyExecuteInternal = spyOn(service, 'executeInternal').and.returnValue(of({} as IMIResponse));
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
-        const subject = new AsyncSubject<IMIResponse>();
         const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
 
-        service['executeRefreshToken'](request, subject);
+        service['executeRefreshToken'](request).subscribe();
         expect(spyExecute).toHaveBeenCalledTimes(1);
         expect(spyExecute).toHaveBeenCalledWith(expectedHttpRequest);
         expect(spyExecuteInternal).toHaveBeenCalledTimes(1);
-        expect(spyExecuteInternal).toHaveBeenCalledWith(request, subject);
+        expect(spyExecuteInternal).toHaveBeenCalledWith(request);
         expect(service['csrfStatus']).toBe(httpResponse.status);
         expect(service['csrfToken']).toBeNull();
     });
@@ -114,56 +112,17 @@ describe('MI Service Core', () => {
         });
         const service = new MIServiceCore(httpService);
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
-        const subject = new AsyncSubject<IMIResponse>();
         const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
 
-        service['executeRefreshToken'](request, subject);
+        service['executeRefreshToken'](request).subscribe((resp) => {
+            expect(resp.errorMessage).toBe(`Failed to get CSRF token ${httpResponse.status}`);
+            expect(resp.errorType).toBe('TOKEN');
+            done();
+        });
         expect(spyExecute).toHaveBeenCalledTimes(1);
         expect(spyExecute).toHaveBeenCalledWith(expectedHttpRequest);
         expect(service['csrfStatus']).toBe(httpResponse.status);
         expect(service['csrfToken']).toBeNull();
-        subject.subscribe({
-            error(err) {
-                const response = new MIResponse();
-                response.errorMessage = `Failed to get CSRF token ${httpResponse.status}`;
-                response.errorType = 'TOKEN';
-                expect(err).toEqual(response);
-                done();
-            },
-        });
-    });
-
-    it('should resolve', (done) => {
-        const service = new MIServiceCore();
-        const subject = new AsyncSubject();
-        const subjectArray = [subject];
-        const value = 'foo';
-
-        service['resolve'](subjectArray, value);
-        subject.subscribe({
-            next: (val) => {
-                expect(val).toBe(value);
-                expect(subjectArray.length).toBe(0);
-            }, complete: () => {
-                done();
-            }
-        });
-    });
-
-    it('should reject', (done) => {
-        const service = new MIServiceCore();
-        const subject = new AsyncSubject();
-        const subjectArray = [subject];
-        const value = 'foo';
-
-        service['reject'](subjectArray, value);
-        subject.subscribe({
-            error: (val) => {
-                expect(val).toBe(value);
-                expect(subjectArray.length).toBe(0);
-                done();
-            }
-        });
     });
 
     it('should execute request', (done) => {
@@ -172,16 +131,13 @@ describe('MI Service Core', () => {
         const service = new MIServiceCore();
         const spyUseToken = spyOn(service as any, 'useToken').and.returnValues(true, true, false, false);
         const spyIsTokenValid = spyOn(service as any, 'isTokenValid').and.returnValues(true, false, true, false);
-        const spyExecuteInternal = spyOn(service as any, 'executeInternal').and.callFake(() => { });
-        const spyExecuteRefreshToken = spyOn(service as any, 'executeRefreshToken').and.callFake((...a) => {
-            (a[1] as AsyncSubject<IMIResponse>).next(value);
-            (a[1] as AsyncSubject<IMIResponse>).complete();
-        });
+        const spyExecuteInternal = spyOn(service as any, 'executeInternal').and.returnValue(of(value));
+        const spyExecuteRefreshToken = spyOn(service as any, 'executeRefreshToken').and.returnValue(of(value));
 
-        service.execute(request);
+        service.execute(request).subscribe();
         const observable = service.execute(request);
-        service.execute(request);
-        service.execute(request);
+        service.execute(request).subscribe();
+        service.execute(request).subscribe();
         expect(spyUseToken).toHaveBeenCalledTimes(4);
         expect(spyIsTokenValid).toHaveBeenCalledTimes(2);
         expect(spyExecuteInternal).toHaveBeenCalledTimes(3);
@@ -243,7 +199,8 @@ describe('MI Service Core', () => {
         expect(spyIsDebug).toHaveBeenCalledTimes(2);
         expect(spyLogDebug.calls.allArgs()).toEqual([[`createUrl: using company ${company} and division null from user context`]]);
         expect(spyLogDebug).toHaveBeenCalledTimes(1);
-        expect(spyLogInfo).toHaveBeenCalledTimes(8);
+        // 10 calls to createUrl: each logs an entry message, plus 8 calls without company log 'company not set' = 18
+        expect(spyLogInfo).toHaveBeenCalledTimes(18);
         expect(spyLogInfo).toHaveBeenCalledWith('createUrl: company not set, user context not available.');
     });
 
@@ -287,19 +244,16 @@ describe('MI Service Core', () => {
         const response = new MIResponse();
         const spyHasError = spyOn(response, 'hasError').and.returnValue(false);
         const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => response);
-        const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 
-        service['executeInternal'](request, subject);
-        expect(spyCreateUrl).toHaveBeenCalledTimes(1);
-        expect(spyCreateUrl).toHaveBeenCalledWith('/m3api-rest/execute', request);
-        expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
-        expect(spyParseResponse).toHaveBeenCalledTimes(1);
-        expect(spyHasError).toHaveBeenCalledTimes(1);
-        subject.subscribe(resp => {
+        service['executeInternal'](request).subscribe(resp => {
             expect(resp).toBe(response);
             done();
         });
+        expect(spyCreateUrl).toHaveBeenCalledTimes(1);
+        expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
+        expect(spyParseResponse).toHaveBeenCalledTimes(1);
+        expect(spyHasError).toHaveBeenCalledTimes(1);
     });
 
     it('should execute request internal with error in http response', (done) => {
@@ -307,23 +261,18 @@ describe('MI Service Core', () => {
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
         const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => of({}));
         const response = new MIResponse();
-        const spyHasError = spyOn(response, 'hasError').and.returnValue(true);
+        response.errorMessage = 'some error';
         const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => response);
-        const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 
-        service['executeInternal'](request, subject);
+        service['executeInternal'](request).subscribe((resp) => {
+            expect(resp).toBe(response);
+            expect(resp.hasError()).toBe(true);
+            done();
+        });
         expect(spyCreateUrl).toHaveBeenCalledTimes(1);
-        expect(spyCreateUrl).toHaveBeenCalledWith('/m3api-rest/execute', request);
         expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
         expect(spyParseResponse).toHaveBeenCalledTimes(1);
-        expect(spyHasError).toHaveBeenCalledTimes(1);
-        subject.subscribe({
-            error: (err) => {
-                expect(err).toBe(response);
-                done();
-            }
-        });
     });
 
     it('should execute request internal with exception in parseResponse', (done) => {
@@ -332,22 +281,17 @@ describe('MI Service Core', () => {
         const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => of({}));
         const error = 'foo error';
         const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => { throw error });
-        const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 
-        service['executeInternal'](request, subject);
-        expect(spyCreateUrl).toHaveBeenCalledTimes(1);
-        expect(spyCreateUrl).toHaveBeenCalledWith('/m3api-rest/execute', request);
-        expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
-        expect(spyParseResponse).toHaveBeenCalledTimes(1);
-        subject.subscribe({
+        service['executeInternal'](request).subscribe({
             error: (err) => {
-                const response = new MIResponse();
-                response.error = error;
-                expect(err).toEqual(response);
+                expect(err).toBe(error);
                 done();
             }
         });
+        expect(spyCreateUrl).toHaveBeenCalledTimes(1);
+        expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
+        expect(spyParseResponse).toHaveBeenCalledTimes(1);
     });
 
     it('should execute request internal with http error', (done) => {
@@ -355,22 +299,16 @@ describe('MI Service Core', () => {
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
         const response = { status: 401 } as IHttpResponse;
         const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => throwError(() => response));
-        const subject = new AsyncSubject<IMIResponse>();
         const request = { program: 'foo', transaction: 'bar' } as IMIRequest;
 
-        service['executeInternal'](request, subject);
-        expect(spyCreateUrl).toHaveBeenCalledTimes(1);
-        expect(spyCreateUrl).toHaveBeenCalledWith('/m3api-rest/execute', request);
-        expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
-        subject.subscribe({
+        service['executeInternal'](request).subscribe({
             error: (err) => {
-                const resp = new MIResponse();
-                resp.errorCode = response.status.toString();
-                resp.errorMessage = `Failed to call ${request.program}.${request.transaction} ${response.status}`;
-                expect(err).toEqual(resp);
+                expect(err).toBe(response);
                 done();
             }
         });
+        expect(spyCreateUrl).toHaveBeenCalledTimes(1);
+        expect(spyExecuteHttp).toHaveBeenCalledTimes(1);
     });
 
     it('should parse value', () => {

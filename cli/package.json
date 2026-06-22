@@ -7,7 +7,8 @@
       "build:watch": "tsc -w",
       "build:clean": "npm run clean && npm run build",
       "build:scripts": "tsc -p scripts/tsconfig.json",
-      "clean": "git clean -f -d -X dist"
+      "clean": "git clean -f -d -X dist",
+      "test": "node --experimental-vm-modules node_modules/.bin/jest --config jest.config.cjs"
    },
    "author": {
       "name": "William Hernebrink",
@@ -37,7 +38,10 @@
       "@types/archiver": "^5.3.1",
       "@types/fs-extra": "^9.0.13",
       "@types/inquirer": "^9.0.2",
-      "@types/node": "^18.19.0"
+      "@types/jest": "^30.0.0",
+      "@types/node": "^18.19.0",
+      "jest": "^29.7.0",
+      "ts-jest": "^29.4.11"
    },
    "dependencies": {
       "@angular/cli": "^18.2.4",

@@ -403,4 +403,157 @@ describe('UserServiceCore', () => {
         const userContext = new UserContext();
         expect(userService['createUserContext'](item)).toEqual(Object.assign(userContext, item));
     });
+
+    // ─── Additional coverage: H5 message path ───────────────────────────
+
+    it('should handle onMessage with H5 user command and set isH5Host', () => {
+        const userContext: IUserContext = { hasError: () => false };
+        const userResponse = { m3User: 'testUser', principalUser: 'principal', userContext: { CONO: '100' } };
+        const message: IMessage = { m3Command: 'user', m3Response: userResponse };
+        const data = JSON.stringify(message);
+
+        spyOn(userService as any, 'parseMessage').and.returnValue(message);
+        spyOn(userService as any, 'createUserContext').and.returnValue(userContext);
+        spyOn(userService as any, 'setContext').and.callFake(() => {});
+
+        userService['onMessage'](data);
+
+        expect(UserServiceCore.isH5Host).toBe(true);
+        expect(userService['m3User']).toBe('testUser');
+        expect(userService['principalUser']).toBe('principal');
+        expect(userService['isMessagePending']).toBe(false);
+    });
+
+    it('should ignore non-user messages in onMessage', () => {
+        const message: IMessage = { m3Command: 'other' };
+        const data = JSON.stringify(message);
+        const spySetContext = spyOn(userService as any, 'setContext');
+
+        spyOn(userService as any, 'parseMessage').and.returnValue(message);
+        userService['onMessage'](data);
+        expect(spySetContext).not.toHaveBeenCalled();
+    });
+
+    it('should ignore null data in onMessage', () => {
+        const spyParseMessage = spyOn(userService as any, 'parseMessage');
+        userService['onMessage'](null);
+        expect(spyParseMessage).not.toHaveBeenCalled();
+    });
+
+    it('should ignore non-string data in onMessage', () => {
+        const spyParseMessage = spyOn(userService as any, 'parseMessage');
+        userService['onMessage'](123);
+        expect(spyParseMessage).not.toHaveBeenCalled();
+    });
+
+    // ─── Additional coverage: timeout behavior ──────────────────────────
+
+    it('should not load user when queue is empty on timeout', () => {
+        const spyLoadUserId = spyOn(userService as any, 'loadUserId').and.callFake(() => {});
+
+        userService['isMessagePending'] = true;
+        userService['queue'] = [];
+        userService['onTimeout']();
+        expect(spyLoadUserId).not.toHaveBeenCalled();
+        expect(userService['isMessagePending']).toBe(false);
+    });
+
+    it('should do nothing on timeout if no message is pending', () => {
+        const spyLoadUserId = spyOn(userService as any, 'loadUserId').and.callFake(() => {});
+
+        userService['isMessagePending'] = false;
+        userService['onTimeout']();
+        expect(spyLoadUserId).not.toHaveBeenCalled();
+    });
+
+    // ─── Additional coverage: queue processing with multiple subscribers ─
+
+    it('should process multiple queued subscribers on resolve', (done) => {
+        const userContext = { CONO: '100' } as IUserContext;
+        const item1 = new AsyncSubject<UserContext>();
+        const item2 = new AsyncSubject<UserContext>();
+        let count = 0;
+
+        const checkDone = () => {
+            count++;
+            if (count === 2) {
+                expect(userService['queue'].length).toBe(0);
+                done();
+            }
+        };
+
+        item1.subscribe((context) => {
+            expect(context).toBe(userContext);
+            checkDone();
+        });
+
+        item2.subscribe((context) => {
+            expect(context).toBe(userContext);
+            checkDone();
+        });
+
+        userService['userContext'] = userContext;
+        userService['queue'] = [item1, item2];
+        userService['processQueue'](true);
+    });
+
+    it('should process multiple queued subscribers on error', (done) => {
+        const userContext = { CONO: '200', errorMessage: 'fail' } as IUserContext;
+        const item1 = new AsyncSubject<UserContext>();
+        const item2 = new AsyncSubject<UserContext>();
+        let count = 0;
+
+        const checkDone = () => {
+            count++;
+            if (count === 2) {
+                done();
+            }
+        };
+
+        item1.subscribe({ next: null!, error: () => checkDone() });
+        item2.subscribe({ next: null!, error: () => checkDone() });
+
+        userService['userContext'] = userContext;
+        userService['queue'] = [item1, item2];
+        userService['processQueue'](false);
+    });
+
+    // ─── Additional coverage: getUserContext when context already exists ─
+
+    it('should immediately return existing context without queuing', (done) => {
+        const userContext = { m3User: 'existingUser' } as IUserContext;
+        userService['userContext'] = userContext;
+        userService['isUserContextAvailable'] = true;
+
+        const spyLoadUserId = spyOn(userService as any, 'loadUserId');
+
+        userService.getUserContext().subscribe((context) => {
+            expect(context).toBe(userContext);
+            expect(spyLoadUserId).not.toHaveBeenCalled();
+            done();
+        });
+    });
+
+    // ─── Additional coverage: updateUserContext with principalUser ───────
+
+    it('should update principalUser when provided', () => {
+        const userContext = { m3User: 'foo' } as IUserContext;
+        spyOn(userService as any, 'createUserContext').and.returnValue(userContext);
+        spyOn(userService as any, 'addAliases').and.callFake(() => {});
+        spyOn(userService as any, 'updateDependent').and.callFake(() => {});
+
+        userService.updateUserContext(userContext, 'newPrincipal');
+        expect(userService['principalUser']).toBe('newPrincipal');
+    });
+
+    it('should not update principalUser when null', () => {
+        userService['principalUser'] = 'existingPrincipal';
+        const userContext = { m3User: 'foo' } as IUserContext;
+        spyOn(userService as any, 'createUserContext').and.returnValue(userContext);
+        spyOn(userService as any, 'addAliases').and.callFake(() => {});
+        spyOn(userService as any, 'updateDependent').and.callFake(() => {});
+
+        userService.updateUserContext(userContext, null);
+        expect(userService['principalUser']).toBe('existingPrincipal');
+    });
 })
