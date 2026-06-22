@@ -50,7 +50,7 @@ export class Configuration {
       return Configuration.userContext.lastActiveDate;
    }
 
-   public static update(userContext: IUserContext): any {
+   public static update(userContext: IUserContext): void {
       const date = userContext.firstActiveDate;
       if (date) {
          Configuration.firstActiveYear = date.getFullYear();
@@ -320,9 +320,9 @@ export class UserServiceCore extends CoreBase implements IUserService {
       }
    }
 
-   private parseMessage(data: any): IMessage {
+   private parseMessage(data: unknown): IMessage {
       try {
-         const message = JSON.parse(data) as IMessage;
+         const message = JSON.parse(data as string) as IMessage;
          return message;
       } catch (ex) {
          this.logError('parseMessage: Failed to parse: ' + JSON.stringify(data));
@@ -330,7 +330,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
       return null;
    }
 
-   private onMessage(data: any) {
+   private onMessage(data: unknown) {
       if (!data || typeof data !== 'string') {
          return;
       }
@@ -412,7 +412,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
 
       this.miService.execute(request).subscribe((response: IMIResponse) => {
          this.onUserData(response.item);
-      }, (response: any) => {
+      }, (response: IMIResponse) => {
          this.rejectQueue(response.errorMessage);
       });
    }
@@ -486,17 +486,17 @@ export class UserServiceCore extends CoreBase implements IUserService {
       const company = context.currentCompany;
       const division = context.currentDivision;
       Configuration.update(context);
-      (this.miService['instance'] as any).updateUserContext(company, division);
+      (this.miService['instance'] as { updateUserContext(company: string, division: string): void }).updateUserContext(company, division);
       this.processQueue(true);
       this.logInfo('setContext: Initialized user context for ' + this.m3User + ' ' + company + '/' + division);
    }
 
-   private onUserData(item) {
+   private onUserData(item: Record<string, unknown>) {
       const context = this.createUserContext(item);
       this.setContext(context);
    }
 
-   private createUserContext(item): IUserContext {
+   private createUserContext(item: Record<string, unknown>): IUserContext {
       const context: IUserContext = new UserContext();
       // Add all fields from the response record
       Object.assign(context, item);
@@ -528,7 +528,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
          this.logDebug('setUserContext: Updating user context after logon');
          Object.assign(this.userContext, context);
       } else {
-         this.userContext = this.createUserContext(context);
+         this.userContext = this.createUserContext(context as unknown as Record<string, unknown>);
          this.logDebug('setUserContext: Creating user context after logon');
       }
       this.isUserContextAvailable = true;

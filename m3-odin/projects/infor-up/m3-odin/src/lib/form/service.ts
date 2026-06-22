@@ -35,7 +35,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       }
    }
 
-   executeCommand(commandType: string, commandValue?: string, params?: any): Observable<IFormResponse> {
+   executeCommand(commandType: string, commandValue?: string, params?: Record<string, unknown>): Observable<IFormResponse> {
       const request: IFormRequest = {
          commandType: commandType,
          commandValue: commandValue,
@@ -129,7 +129,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
 
          const options = this.createHttpRequest(job);
          this.httpService.execute(options).subscribe(httpResponse => {
-            subject.next(this.onTranslate(job, httpResponse.body));
+            subject.next(this.onTranslate(job, httpResponse.body as string));
             subject.complete();
          }, httpResponse => {
             subject.error(this.createError(httpResponse));
@@ -142,7 +142,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return subject.asObservable();
    }
 
-   private onTranslate(job: ITranslationJob, data: any): ITranslationResponse {
+   private onTranslate(job: ITranslationJob, data: string): ITranslationResponse {
       this.translator.parseResponse(job, data);
       job.params = null;
       return job;
@@ -378,7 +378,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
 
       const httpRequest = this.createHttpRequest(request);
       this.httpService.execute(httpRequest).subscribe((httpResponse: IHttpResponse) => {
-         const response = this.parseResponse(request, httpResponse.body);
+         const response = this.parseResponse(request, httpResponse.body as string);
          subject.next(response);
          subject.complete();
          this.processPending();
@@ -403,7 +403,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       };
    }
 
-   private createBody(params: any): string {
+   private createBody(params: Record<string, string>): string {
       const str = [];
       for (const p of Object.keys(params)) {
          str.push(encodeURIComponent(p) + '=' + encodeURIComponent(params[p]));
@@ -419,14 +419,14 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return response;
    }
 
-   private addParam(params: any, name: string, value: any) {
+   private addParam(params: Record<string, string>, name: string, value: unknown) {
       if (value) {
-         params[name] = value;
+         params[name] = String(value);
       }
    }
 
-   private createParams(request: IFormRequest): any {
-      const params = {};
+   private createParams(request: IFormRequest): Record<string, string> {
+      const params: Record<string, string> = {};
       if (request.params) {
          Object.assign(params, request.params);
       }
@@ -444,7 +444,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return params;
    }
 
-   private parseResponse(request: IFormRequest, content: any): IFormResponse {
+   private parseResponse(request: IFormRequest, content: string): IFormResponse {
       const response = FormParser.parse(content);
       response.request = request;
       if (!this.sessionId) {
@@ -456,9 +456,9 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return response;
    }
 
-   private updateUserContextAfterLogon(userData: any, principalUser: string) {
+   private updateUserContextAfterLogon(userData: Record<string, string>, principalUser: string) {
       if (this.userService) {
-         this.userService.updateUserContext(userData, principalUser);
+         this.userService.updateUserContext(userData as unknown as IUserContext, principalUser);
       }
    }
 }

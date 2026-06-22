@@ -11,7 +11,7 @@ export class Translator {
     */
    public static defaultFile = 'MVXCON';
 
-   private static languages = {};
+   private static languages: Record<string, Record<string, string>> = {};
 
    public translate(request: ITranslationRequest): ITranslationJob {
       const language = request.language;
@@ -88,7 +88,7 @@ export class Translator {
       languagCache[this.getKey(item)] = item.text;
    }
 
-   private getLanguage(name: string): any {
+   private getLanguage(name: string): Record<string, string> {
       let language = Translator.languages[name];
       if (!language) {
          language = {};

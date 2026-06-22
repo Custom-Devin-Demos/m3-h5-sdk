@@ -41,11 +41,14 @@ import { IMIRequest } from './types';
  * @since 2.0.0
  */
 export class MIRecord {
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   [key: string]: any;
+
    /**
     * Creates a new MIRecord instance
     * @param values Optional initial values.
     */
-   public constructor(values?: any) {
+   public constructor(values?: Record<string, string | number | Date | null>) {
       if (values) {
          // Copy values
          Object.assign(this, values);
@@ -113,12 +116,12 @@ export class MIRecord {
 export class MIResponse implements IMIResponse {
    public program: string = null;
    public transaction: string = null;
-   public tag: any;
+   public tag: unknown;
    public item: MIRecord;
    public items: MIRecord[];
    public errorField: string;
    public errorType: string;
-   public error: any;
+   public error: unknown;
    public errorMessage: string;
    public errorCode: string;
    public metadata: IMIMetadataMap;
@@ -143,7 +146,7 @@ export class MIUtil {
     * @param date The value to check.
     * @returns True if the value if a Date.
     */
-   public static isDate(date: any): boolean {
+   public static isDate(date: unknown): date is Date {
       return date instanceof Date && !Number.isNaN(date.valueOf());
    }
 
@@ -152,14 +155,14 @@ export class MIUtil {
     * @param The value, a date, string or number. Note that the value has to be a Date object for dates and a number for numbers.
     * @returns A string in MI format.
     */
-   public static toMIFormat(value: any): string {
+   public static toMIFormat(value: string | number | Date | null | undefined): string {
       if (!CoreUtil.hasValue(value)) {
          return '';
       }
       if (MIUtil.isDate(value)) {
          return MIUtil.getDateFormatted(value);
       } else {
-         return value.toString(); // Default separator for numbers are .
+         return String(value); // Default separator for numbers are .
       }
    }
 
@@ -176,7 +179,7 @@ export class MIUtil {
     */
    public static createUpdateRecord(
       originalValues: MIRecord,
-      newRecord: any,
+      newRecord: Record<string, string | number | Date | null>,
       fieldNames: string[],
       mandatoryFields: string[],
    ): MIRecord {
@@ -372,7 +375,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return this.executeHttp(httpRequest).pipe(
          switchMap((httpResponse) => {
             this.csrfStatus = httpResponse.status;
-            this.csrfToken = httpResponse.body;
+            this.csrfToken = httpResponse.body as string;
             this.csrfTimestamp = Date.now();
             return this.executeInternal(request);
          }),
@@ -498,7 +501,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
             if (record.hasOwnProperty(field)) {
                const value = record[field];
                if (value != null) {
-                  url += (recordAdded ? '&' : '') + field + '=' + encodeURIComponent(value);
+                  url += (recordAdded ? '&' : '') + field + '=' + encodeURIComponent(String(value));
                   if (!recordAdded) {
                      recordAdded = true;
                   }
@@ -530,7 +533,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
 
       return this.executeHttp(httpRequest).pipe(
          switchMap((httpResponse: IHttpResponse) => {
-            const response = this.parseResponse(request, httpResponse.body);
+            const response = this.parseResponse(request, httpResponse.body as Record<string, unknown>);
             return of(response);
          }),
          tap((response: IMIResponse) => {
@@ -560,7 +563,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
                return this.requestMetadata(request).pipe(
                   map((miMetadata) => {
                      const metadata = this.parseMIMetadata(miMetadata, request.outputFields);
-                     const response = this.parseResponseV2WithMetadata(request, httpResponse.body, metadata);
+                     const response = this.parseResponseV2WithMetadata(request, httpResponse.body as Record<string, unknown>, metadata);
 
                      // Only include metadata in response if explicitly requested
                      // For typedOutput without includeMetadata, metadata is used for typing but not returned
@@ -571,7 +574,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
                   }),
                );
             } else {
-               const response = this.parseResponse(request, httpResponse.body);
+               const response = this.parseResponse(request, httpResponse.body as Record<string, unknown>);
                return of(response);
             }
          }),
@@ -581,7 +584,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
                try {
                   const errorBody =
                      typeof httpResponse.body === 'string' ? JSON.parse(httpResponse.body) : httpResponse.body;
-                  const response = this.parseResponseV2(request, errorBody);
+                  const response = this.parseResponseV2(request, errorBody as Record<string, unknown>);
                   return of(response);
                } catch (ex) {
                   this.logWarning('Failed to parse v2 error response: ' + JSON.stringify(ex));
@@ -623,30 +626,33 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return this.execute(metadataRequest);
    }
 
-   private parseMIMetadata(response: IMIResponse, outputFields?: string[]): any {
+   private parseMIMetadata(response: IMIResponse, outputFields?: string[]): IMIMetadataMap {
       const items = response.items || [];
 
-      const metadata = items.reduce((acc, { FLNM, FLDS, LENG, TYPE }) => {
+      const metadata = items.reduce((acc: Record<string, IMIMetadataInfo>, item) => {
+         const FLNM = item['FLNM'] as string;
+         const FLDS = item['FLDS'] as string;
+         const LENG = item['LENG'] as string;
+         const TYPE = item['TYPE'] as string;
          if (!outputFields || outputFields.length === 0 || outputFields.includes(FLNM)) {
-            // Create MIMetadataInfo instances so they have the isString(), isNumeric(), isDate() methods
             acc[FLNM] = new MIMetadataInfo(FLNM, Number.parseInt(LENG), TYPE, FLDS);
          }
          return acc;
       }, {});
 
-      return metadata;
+      return metadata as IMIMetadataMap;
    }
 
    private getBaseUrl(request: IMIRequest): string {
-      return request['baseUrl'] || MIServiceCore.baseUrl;
+      return (request as unknown as Record<string, unknown>)['baseUrl'] as string || MIServiceCore.baseUrl;
    }
 
-   private parseMessageV1(response: IMIResponse, content: any) {
-      const errorContent = content.ErrorMessage || content; // Error can be in the response, or in an ErrorMessage object, see KB 2159861
-      const code = errorContent['@code'];
-      const field = errorContent['@field'];
-      const errorType = errorContent['@type'];
-      let message = errorContent['Message'];
+   private parseMessageV1(response: IMIResponse, content: Record<string, unknown>) {
+      const errorContent = (content.ErrorMessage || content) as Record<string, unknown>; // Error can be in the response, or in an ErrorMessage object, see KB 2159861
+      const code = errorContent['@code'] as string | undefined;
+      const field = errorContent['@field'] as string | undefined;
+      const errorType = errorContent['@type'] as string | undefined;
+      let message = errorContent['Message'] as string | undefined;
       if (message) {
          // Clean up the message that might contain the code, field and a lot of whitespace.
          if (code) {
@@ -659,20 +665,21 @@ export class MIServiceCore extends CoreBase implements IMIService {
       }
       response.errorCode = code ? code : errorType;
       response.errorField = field;
-      response.errorType = errorContent['@type'];
+      response.errorType = errorContent['@type'] as string | undefined;
    }
 
-   private parseMessageV2(response: IMIResponse, content: any): void {
+   private parseMessageV2(response: IMIResponse, content: Record<string, unknown>): void {
       // For HTTP 400 errors, error info is at the top level
       // For HTTP 200 errors, error info is in results[0]
-      const errorContent = content.results && content.results.length > 0 ? content.results[0] : content;
+      const results = content.results as Record<string, unknown>[] | undefined;
+      const errorContent = (results && results.length > 0 ? results[0] : content) as Record<string, unknown>;
 
-      const code = errorContent['errorCode'];
-      const field = errorContent['errorField'];
-      const errorType = errorContent['errorType'] || errorContent['terminationErrorType'];
-      const terminationReason = errorContent['terminationReason'];
+      const code = errorContent['errorCode'] as string | undefined;
+      const field = errorContent['errorField'] as string | undefined;
+      const errorType = (errorContent['errorType'] || errorContent['terminationErrorType']) as string | undefined;
+      const terminationReason = errorContent['terminationReason'] as string | undefined;
 
-      let message = errorContent['errorMessage'] || terminationReason;
+      let message = (errorContent['errorMessage'] || terminationReason) as string | undefined;
       if (message) {
          // Clean up the message that might contain the code, field and a lot of whitespace.
          if (code) {
@@ -691,11 +698,11 @@ export class MIServiceCore extends CoreBase implements IMIService {
    /**
     * @hidden
     */
-   public parseResponse(request: IMIRequest, content: any): IMIResponse {
+   public parseResponse(request: IMIRequest, content: Record<string, unknown>): IMIResponse {
       return request.version === 2 ? this.parseResponseV2(request, content) : this.parseResponseV1(request, content);
    }
 
-   private parseResponseV1(request: IMIRequest, content: any): IMIResponse {
+   private parseResponseV1(request: IMIRequest, content: Record<string, unknown>): IMIResponse {
       const response: IMIResponse = new MIResponse();
       response.tag = request.tag;
 
@@ -712,7 +719,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
          response.metadata = metadata;
       }
 
-      const records = content.MIRecord;
+      const records = content.MIRecord as Record<string, unknown>[] | undefined;
       if (records == null || records.length < 1) {
          // An empty response
          return response;
@@ -720,14 +727,15 @@ export class MIServiceCore extends CoreBase implements IMIService {
 
       const isTypedOutput = request.typedOutput;
       for (let i = 0; i < records.length; i++) {
-         const record: any = records[i];
+         const record = records[i] as Record<string, unknown>;
          if (record != null) {
             const miRecord = new MIRecord();
             miRecord.metadata = metadata;
 
-            if (record.NameValue) {
-               for (let index = 0; index < record.NameValue.length; index++) {
-                  const nameValue = record.NameValue[index];
+            const nameValues = record.NameValue as { Name: string; Value: string }[] | undefined;
+            if (nameValues) {
+               for (let index = 0; index < nameValues.length; index++) {
+                  const nameValue = nameValues[index];
                   const name: string = nameValue.Name;
                   let value: string = nameValue.Value;
                   if (value != null) {
@@ -754,7 +762,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
    /**
     * @hidden
     */
-   private parseResponseV2(request: IMIRequest, content: any): IMIResponse {
+   private parseResponseV2(request: IMIRequest, content: Record<string, unknown>): IMIResponse {
       const response: IMIResponse = new MIResponse();
       response.tag = request.tag;
       response.program = request.program;
@@ -765,7 +773,8 @@ export class MIServiceCore extends CoreBase implements IMIService {
          this.parseMessageV2(response, content);
       }
 
-      const records = content.results && content.results.length > 0 ? (content.results[0].records ?? []) : [];
+      const resultsArr = content.results as Record<string, unknown>[] | undefined;
+      const records = (resultsArr && resultsArr.length > 0 ? ((resultsArr[0].records as Record<string, unknown>[]) ?? []) : []);
 
       // For typed output, we need metadata even if includeMetadata is false
       const metadata = response.metadata || null;
@@ -783,7 +792,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
     * Parse V2 response with metadata already available (for typed output)
     * @hidden
     */
-   private parseResponseV2WithMetadata(request: IMIRequest, content: any, metadata: IMIMetadataMap): IMIResponse {
+   private parseResponseV2WithMetadata(request: IMIRequest, content: Record<string, unknown>, metadata: IMIMetadataMap): IMIResponse {
       const response: IMIResponse = new MIResponse();
       response.tag = request.tag;
       response.program = request.program;
@@ -795,7 +804,8 @@ export class MIServiceCore extends CoreBase implements IMIService {
          this.parseMessageV2(response, content);
       }
 
-      const records = content.results && content.results.length > 0 ? (content.results[0].records ?? []) : [];
+      const resultsArr2 = content.results as Record<string, unknown>[] | undefined;
+      const records = (resultsArr2 && resultsArr2.length > 0 ? ((resultsArr2[0].records as Record<string, unknown>[]) ?? []) : []);
       const items = this.parseRecords(records, request.typedOutput, metadata);
 
       response.items = items;
@@ -806,13 +816,13 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return response;
    }
 
-   private hasErrors(content: any): boolean {
-      const failedTransactions = content.nrOfFailedTransactions ?? 0;
-      const wasTerminated = content.wasTerminated;
-      return wasTerminated || failedTransactions > 0;
+   private hasErrors(content: Record<string, unknown>): boolean {
+      const failedTransactions = (content.nrOfFailedTransactions as number) ?? 0;
+      const wasTerminated = content.wasTerminated as boolean | undefined;
+      return !!wasTerminated || failedTransactions > 0;
    }
 
-   private parseRecords(records: any[], typedOutput = false, metadata: IMIMetadataMap = null): MIRecord[] {
+   private parseRecords(records: Record<string, unknown>[], typedOutput = false, metadata: IMIMetadataMap = null): MIRecord[] {
       const items: MIRecord[] = [];
       for (const record of records) {
          if (record != null) {
@@ -820,7 +830,8 @@ export class MIServiceCore extends CoreBase implements IMIService {
             // For v2, metadata is only stored at the root response level
 
             for (const name in record) {
-               const value = record[name]?.trimEnd();
+               const rawValue = record[name];
+               const value = typeof rawValue === 'string' ? StringUtil.trimEnd(rawValue) : rawValue as string;
                if (typedOutput && metadata) {
                   miRecord[name] = this.getTypedValue(name, value, metadata);
                } else {
@@ -834,7 +845,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return items;
    }
 
-   private getTypedValue(name: string, value: string, metadata: { [k: string]: IMIMetadataInfo }): any {
+   private getTypedValue(name: string, value: string, metadata: { [k: string]: IMIMetadataInfo }): string | number | Date | null {
       try {
          if (metadata) {
             const metaDataInfo = metadata[name];
@@ -853,7 +864,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       }
    }
 
-   private parseValue(value: string, metadataInfo: IMIMetadataInfo): any {
+   private parseValue(value: string, metadataInfo: IMIMetadataInfo): string | number | Date | null {
       if (metadataInfo.isString()) {
          return value;
       }
@@ -872,21 +883,21 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return value;
    }
 
-   private getMetadata(content: any): IMIMetadataMap {
+   private getMetadata(content: Record<string, unknown>): IMIMetadataMap {
       try {
-         const input = content.Metadata;
-         if (input?.Field?.length > 1) {
+         const input = content.Metadata as Record<string, unknown> | undefined;
+         const fields = input?.Field as Record<string, unknown>[] | undefined;
+         if (fields && fields.length > 1) {
             const metadataMap: IMIMetadataMap = {};
-            const fields = input.Field;
             for (const record in fields) {
                if (fields.hasOwnProperty(record)) {
-                  const entry = input.Field[record];
-                  const name = entry['@name'];
+                  const entry = fields[record] as Record<string, unknown>;
+                  const name = entry['@name'] as string;
                   const metaDataInfo = new MIMetadataInfo(
                      name,
-                     entry['@length'],
-                     entry['@type'],
-                     entry['@description'],
+                     entry['@length'] as number,
+                     entry['@type'] as string,
+                     entry['@description'] as string,
                   );
                   metadataMap[name] = metaDataInfo;
                }

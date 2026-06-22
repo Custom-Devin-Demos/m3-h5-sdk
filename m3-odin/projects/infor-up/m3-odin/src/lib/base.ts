@@ -77,7 +77,7 @@ export class CoreBase extends ErrorState {
     * @param message The message to log.
     * @param ex Optional exception to log.
     */
-   protected logError(message: string, ex?: any): void {
+   protected logError(message: string, ex?: unknown): void {
       Log.error(this.logPrefix + message, ex);
    }
 
@@ -105,7 +105,7 @@ export class CoreBase extends ErrorState {
     * @param message The message to log.
     * @param ex Optional exception to log.
     */
-   protected logDebug(message: string, ex?: any): void {
+   protected logDebug(message: string, ex?: unknown): void {
       Log.debug(this.logPrefix + message, ex);
    }
 }

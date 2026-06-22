@@ -225,7 +225,7 @@ export interface IUserResponse {
    m3User?: string;
    principalUser?: string;
    sessionId: string;
-   userContext?: any;
+   userContext?: Record<string, unknown>;
 }
 
 /**
@@ -235,10 +235,10 @@ export interface IUserResponse {
  */
 export interface IMessage {
    m3Command?: string;
-   m3Parameter?: any;
+   m3Parameter?: unknown;
    m3Source?: string;
    m3MessageId?: string;
-   m3Response?: any;
+   m3Response?: unknown;
 }
 
 /**
