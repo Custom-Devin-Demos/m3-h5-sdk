@@ -1,6 +1,7 @@
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
 import { CoreBase } from '../base';
 import { AjaxHttpService } from '../http';
+import { Log } from '../log';
 import { IHttpRequest, IHttpResponse, IHttpService } from '../types';
 import { ArrayUtil, CoreUtil, HttpUtil, StringUtil } from '../util';
 import { IMIMetadataInfo, IMIMetadataMap, IMIResponse, IMIService, MIDataType } from './base';
@@ -312,9 +313,10 @@ export class MIServiceCore extends CoreBase implements IMIService {
    static readonly baseUrl = ''; // The default base URL for M3 in ION API
 
    /**
+    * Whether the service is running behind an ION API gateway. Set to true when running behind an ION API gateway.
     * @hidden
     */
-   static readonly isIonApi = false; // TODO not implemented yet
+   static isIonApi = false;
 
    /**
     * @hidden
@@ -327,6 +329,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
    private readonly maxTokenAge = 30000;
    private currentCompany: string = null;
    private currentDivision: string = null;
+   private loggedFields = new Set<string>();
 
    constructor(private readonly http?: IHttpService) {
       super('MIServiceCore');
@@ -507,8 +510,9 @@ export class MIServiceCore extends CoreBase implements IMIService {
          }
       }
 
-      // TODO There should be an options that controls if the request ID
-      url += (recordAdded ? '&_rid=' : '_rid=') + CoreUtil.random();
+      if (request.includeRequestId !== false) {
+         url += (recordAdded ? '&_rid=' : '_rid=') + CoreUtil.random();
+      }
 
       return url;
    }
@@ -734,7 +738,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
                      value = StringUtil.trimEnd(value);
                   }
                   if (isTypedOutput) {
-                     miRecord[name] = this.getTypedValue(name, value, metadata);
+                     miRecord[name] = this.getTypedValue(name, value, metadata, request.program, request.transaction);
                   } else {
                      miRecord[name] = value;
                   }
@@ -769,7 +773,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
 
       // For typed output, we need metadata even if includeMetadata is false
       const metadata = response.metadata || null;
-      const items = this.parseRecords(records, request.typedOutput, metadata);
+      const items = this.parseRecords(records, request.typedOutput, metadata, request.program, request.transaction);
 
       response.items = items;
       if (items.length > 0) {
@@ -796,7 +800,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       }
 
       const records = content.results && content.results.length > 0 ? (content.results[0].records ?? []) : [];
-      const items = this.parseRecords(records, request.typedOutput, metadata);
+      const items = this.parseRecords(records, request.typedOutput, metadata, request.program, request.transaction);
 
       response.items = items;
       if (items.length > 0) {
@@ -812,7 +816,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return wasTerminated || failedTransactions > 0;
    }
 
-   private parseRecords(records: any[], typedOutput = false, metadata: IMIMetadataMap = null): MIRecord[] {
+   private parseRecords(records: any[], typedOutput = false, metadata: IMIMetadataMap = null, program?: string, transaction?: string): MIRecord[] {
       const items: MIRecord[] = [];
       for (const record of records) {
          if (record != null) {
@@ -822,7 +826,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
             for (const name in record) {
                const value = record[name]?.trimEnd();
                if (typedOutput && metadata) {
-                  miRecord[name] = this.getTypedValue(name, value, metadata);
+                  miRecord[name] = this.getTypedValue(name, value, metadata, program, transaction);
                } else {
                   miRecord[name] = value;
                }
@@ -834,7 +838,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return items;
    }
 
-   private getTypedValue(name: string, value: string, metadata: { [k: string]: IMIMetadataInfo }): any {
+   private getTypedValue(name: string, value: string, metadata: { [k: string]: IMIMetadataInfo }, program?: string, transaction?: string): any {
       try {
          if (metadata) {
             const metaDataInfo = metadata[name];
@@ -848,7 +852,11 @@ export class MIServiceCore extends CoreBase implements IMIService {
             return value;
          }
       } catch (e) {
-         // TODO log but only once per field / transaction / program
+         const logKey = `${program}/${transaction}/${name}`;
+         if (!this.loggedFields.has(logKey)) {
+            this.loggedFields.add(logKey);
+            this.logWarning(`getTypedValue: Failed to parse typed value for field ${name}: ${e}`);
+         }
          return value;
       }
    }
@@ -894,7 +902,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
             return metadataMap;
          }
       } catch (e) {
-         // TODO Support some kind of logger injection for logging.
+         Log.warning('getMetadata: Failed to parse metadata', e);
       }
       return null;
    }

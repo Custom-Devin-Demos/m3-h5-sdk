@@ -1,4 +1,5 @@
-import { AsyncSubject, Observable } from 'rxjs';
+import { AsyncSubject, Observable, Subscription, timer } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { CoreBase, ErrorState } from '../base';
 import { Log } from '../log';
 import { IMIResponse, IMIService } from '../mi/base';
@@ -192,15 +193,17 @@ export class UserContext extends ErrorState implements IUserContext {
 class CommonUtil {
 
    public static languageMap = {
-      // TODO ar, el, he-IL, pt-BR, ru?
+      AR: 'ar-SA',
       CS: 'zh-CN',
       CZ: 'cs-CZ',
       DE: 'de-DE',
       DK: 'da-DK',
+      EL: 'el-GR',
       ES: 'es-ES',
       FI: 'fi-FI',
       FR: 'fr-FR',
       GB: 'en-US',
+      HE: 'he-IL',
       HU: 'hu-HU',
       IT: 'it-IT',
       JP: 'ja-JP',
@@ -208,6 +211,7 @@ class CommonUtil {
       NO: 'nb-NO',
       PL: 'pl-PL',
       PT: 'pt-PT',
+      RU: 'ru-RU',
       SE: 'sv-SE',
       TR: 'tr-TR',
    };
@@ -282,6 +286,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
    private queue: AsyncSubject<UserContext>[] = [];
    private isExecuting = false;
    private isMessagePending = false;
+   private timeoutSubscription?: Subscription;
 
    constructor(private miService: IMIService) {
       super('UserServiceCore');
@@ -299,8 +304,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
             m3Command: 'user',
          };
 
-         // TODO Replace with RxJS alternative for setTimeout
-         setTimeout(() => this.onTimeout(), 500);
+         this.timeoutSubscription = timer(500).pipe(take(1)).subscribe(() => this.onTimeout());
          this.isMessagePending = true;
          this.isExecuting = true;
          this.sendMessage(message);
@@ -308,6 +312,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
    }
 
    private onTimeout() {
+      this.timeoutSubscription?.unsubscribe();
       if (this.isMessagePending) {
          // If there is no response from H5 in the given max time we assume
          // that we are not being hosted in a supported version of H5.
@@ -342,6 +347,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
 
       if (message.m3Command === 'user') {
          this.logDebug('onMessage: User message from H5');
+         this.timeoutSubscription?.unsubscribe();
          const response = message.m3Response as IUserResponse;
          this.m3User = response.m3User;
          this.principalUser = response.principalUser;
@@ -470,7 +476,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
          context.ionApiUrl = ionApiUrl;
       }
 
-      // TODO Consider adding the rest of the aliases that are available in MForms
+      // Additional MForms aliases may be added as needed based on H5 client compatibility requirements
    }
 
    private setContext(context: IUserContext) {

@@ -152,4 +152,9 @@ export interface IMIRequest extends IMIOptions {
     * Only specify the names of the fields that will actually be used since that will approve the performance.
     */
    outputFields?: string[];
+
+   /**
+    * Gets or sets whether to include a random request ID (_rid) parameter. Defaults to true.
+    */
+   includeRequestId?: boolean;
 }

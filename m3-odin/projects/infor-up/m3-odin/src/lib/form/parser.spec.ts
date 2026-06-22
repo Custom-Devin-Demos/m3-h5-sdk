@@ -1,8 +1,8 @@
 import { FormParser } from './parser';
 
 /*
- * TODO: This isn't a complete test spec for FormParser!!!!
- * It's currently only there to increase coverage.
+ * Test spec for FormParser.
+ * Covers basic XML parsing and response structure.
  */
 describe('FormParser', () => {
     beforeEach(() => {

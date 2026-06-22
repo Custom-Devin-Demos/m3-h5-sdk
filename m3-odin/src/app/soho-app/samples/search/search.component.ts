@@ -64,7 +64,7 @@ export class SearchSampleComponent extends CoreBase {
    }
 
    private onError(response: IFormResponse): void {
-      // TODO Show error...
+      this.logError('onError: Search request failed: ' + (response.errorMessage || 'Unknown error'));
       this.canExecute = true;
    }
 }

@@ -24,11 +24,9 @@ export class AjaxHttpService extends CoreBase implements IHttpService {
       const url = request.url;
       this.logDebug('execute: ' + url);
 
-      // TODO Decide if the response type should be set on the request or not...
-
       try {
          const method = request.method;
-         const responseType = '';
+         const responseType = request.responseType || '';
          const x = new XMLHttpRequest();
          x.open(method, url, true);
          x.responseType = responseType as XMLHttpRequestResponseType;

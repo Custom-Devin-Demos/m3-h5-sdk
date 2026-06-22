@@ -412,10 +412,12 @@ export class FormServiceCore extends CoreBase implements IFormService {
    }
 
    private createError(httpResponse: IHttpResponse): IFormResponse {
-      // TODO Extract HTTP code etc from the response
-      this.logError('createError: Failed to execute request');
+      this.logError('createError: Failed to execute request, status: ' + (httpResponse?.status || 'unknown'));
       const response = new FormResponse();
       response.result = -1;
+      if (httpResponse) {
+         response.message = `HTTP ${httpResponse.status}: ${httpResponse.statusText || 'Request failed'}`;
+      }
       return response;
    }
 
