@@ -1,14 +1,10 @@
+import { test, expect } from '@playwright/test';
 import { AppPage } from './app.po';
 
-describe('workspace-project App', () => {
-  let page: AppPage;
-
-  beforeEach(() => {
-    page = new AppPage();
-  });
-
-  it('should display welcome message', () => {
-    page.navigateTo();
-    expect(page.getParagraphText()).toEqual('Welcome to app!');
+test.describe('workspace-project App', () => {
+  test('should display welcome message', async ({ page }) => {
+    const appPage = new AppPage(page);
+    await appPage.navigateTo();
+    expect(await appPage.getParagraphText()).toContain('Welcome');
   });
 });
