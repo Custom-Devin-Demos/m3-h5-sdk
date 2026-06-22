@@ -1,0 +1,109 @@
+{
+  "root": true,
+  "ignorePatterns": ["projects/**/*"],
+  "overrides": [
+    {
+      "files": ["*.ts"],
+      "parser": "@typescript-eslint/parser",
+      "parserOptions": {
+        "project": ["tsconfig.json"],
+        "createDefaultProgram": true
+      },
+      "plugins": ["@typescript-eslint", "@angular-eslint"],
+      "extends": [
+        "eslint:recommended",
+        "plugin:@typescript-eslint/recommended",
+        "plugin:@angular-eslint/recommended"
+      ],
+      "rules": {
+        "arrow-body-style": ["error", "as-needed"],
+        "curly": "error",
+        "eol-last": "error",
+        "guard-for-in": "error",
+        "no-restricted-imports": ["error", "rxjs/Rx"],
+        "max-len": ["warn", { "code": 140, "ignorePattern": "^import |^export \\{(.*?)\\}" }],
+        "no-caller": "error",
+        "no-bitwise": "error",
+        "no-console": ["error", { "allow": ["log", "warn", "error", "dir"] }],
+        "no-new-wrappers": "error",
+        "no-debugger": "error",
+        "no-empty": "off",
+        "no-eval": "error",
+        "no-throw-literal": "error",
+        "no-fallthrough": "error",
+        "no-trailing-spaces": "error",
+        "no-undef-init": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "quotes": ["error", "single", { "allowTemplateLiterals": true }],
+        "radix": "error",
+        "semi": "error",
+        "eqeqeq": ["error", "always", { "null": "ignore" }],
+        "spaced-comment": ["error", "always", { "markers": ["/"] }],
+        "@typescript-eslint/prefer-function-type": "error",
+        "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
+        "@typescript-eslint/member-ordering": ["error", {
+          "default": [
+            "static-field",
+            "instance-field",
+            "static-method",
+            "instance-method"
+          ]
+        }],
+        "@typescript-eslint/no-empty-interface": "error",
+        "@typescript-eslint/no-inferrable-types": ["error", { "ignoreParameters": true }],
+        "@typescript-eslint/no-misused-new": "error",
+        "@typescript-eslint/no-non-null-assertion": "warn",
+        "@typescript-eslint/no-shadow": "error",
+        "@typescript-eslint/unified-signatures": "error",
+        "@typescript-eslint/no-unused-expressions": "error",
+        "@typescript-eslint/no-explicit-any": "warn",
+        "@typescript-eslint/no-unused-vars": "off",
+        "@typescript-eslint/no-require-imports": "off",
+        "@angular-eslint/no-output-on-prefix": "error",
+        "@angular-eslint/no-input-rename": "error",
+        "@angular-eslint/no-output-rename": "error",
+        "@angular-eslint/use-lifecycle-interface": "error",
+        "@angular-eslint/use-pipe-transform-interface": "error",
+        "@angular-eslint/component-class-suffix": "error",
+        "@angular-eslint/directive-class-suffix": "error"
+      }
+    },
+    {
+      "files": ["*.html"],
+      "parser": "@angular-eslint/template-parser",
+      "plugins": ["@angular-eslint/template"],
+      "rules": {}
+    },
+    {
+      "files": ["src/**/*.ts"],
+      "rules": {
+        "@angular-eslint/directive-selector": ["error", {
+          "type": "attribute",
+          "prefix": "odin",
+          "style": "camelCase"
+        }],
+        "@angular-eslint/component-selector": ["error", {
+          "type": "element",
+          "prefix": "odin",
+          "style": "kebab-case"
+        }]
+      }
+    },
+    {
+      "files": ["projects/infor-up/m3-odin-angular/src/**/*.ts"],
+      "rules": {
+        "@angular-eslint/directive-selector": ["error", {
+          "type": "attribute",
+          "prefix": "odin",
+          "style": "camelCase"
+        }],
+        "@angular-eslint/component-selector": ["error", {
+          "type": "element",
+          "prefix": "odin",
+          "style": "kebab-case"
+        }]
+      }
+    }
+  ]
+}
