@@ -1,5 +1,5 @@
-import { IMIMetadataInfo, IMIMetadataMap, MIDataType } from './base';
-import { MIMetadataInfo, MIRecord, MIUtil } from './runtime';
+import { MIDataType } from './base';
+import { MIMetadataInfo } from './runtime';
 
 describe('MI Meatdata Info', () => {
     const name = 'foo';

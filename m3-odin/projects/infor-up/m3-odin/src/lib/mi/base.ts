@@ -1,4 +1,5 @@
 import { Observable } from 'rxjs';
+import type { MIRecord } from './runtime';
 import { IMIRequest } from './types';
 
 /**
@@ -112,15 +113,7 @@ export interface IMIMetadataInfo {
  *
  * @since 2.0.0
  */
-export interface IMIMetadataMap {
-   /**
-    * Gets metadata for a field.
-    *
-    * @param name The name of the field. For example ITNO.
-    * @returns the metadata info for that field
-    */
-   [name: string]: IMIMetadataInfo;
-}
+export type IMIMetadataMap = Record<string, IMIMetadataInfo>;
 
 /**
  * Represents the response from an M3 MI transaction.
@@ -151,7 +144,7 @@ export interface IMIResponse {
    /**
     * Gets or sets an error.
    */
-   error?: any;
+   error?: unknown;
 
    /**
     * Gets or sets an error message.
@@ -176,12 +169,12 @@ export interface IMIResponse {
    /**
    * Gets the first item in the items list. The item is of type [[MIRecord]].
    */
-   item?: any;
+   item?: MIRecord;
 
    /**
     * Gets or sets a list or MIRecords returned from the transaction. See [[MIRecord]].
     */
-   items?: any[];
+   items?: MIRecord[];
 
    /**
     * Gets or sets the transaction field that is the cause of the error.
@@ -201,7 +194,7 @@ export interface IMIResponse {
    /**
     * Gets an arbitrary object value that was set on the tag property on the IMIRequest object.
     */
-   tag?: any;
+   tag?: unknown;
 
    /**
     * Gets a value that indicates if an error exists in the response.

@@ -35,7 +35,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       }
    }
 
-   executeCommand(commandType: string, commandValue?: string, params?: any): Observable<IFormResponse> {
+   executeCommand(commandType: string, commandValue?: string, params?: Record<string, unknown>): Observable<IFormResponse> {
       const request: IFormRequest = {
          commandType: commandType,
          commandValue: commandValue,
@@ -129,7 +129,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
 
          const options = this.createHttpRequest(job);
          this.httpService.execute(options).subscribe(httpResponse => {
-            subject.next(this.onTranslate(job, httpResponse.body));
+            subject.next(this.onTranslate(job, httpResponse.body as string));
             subject.complete();
          }, httpResponse => {
             subject.error(this.createError(httpResponse));
@@ -142,7 +142,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return subject.asObservable();
    }
 
-   private onTranslate(job: ITranslationJob, data: any): ITranslationResponse {
+   private onTranslate(job: ITranslationJob, data: string): ITranslationResponse {
       this.translator.parseResponse(job, data);
       job.params = null;
       return job;
@@ -192,7 +192,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
                   this.environmentContext = context;
                   subject.error(context);
                }
-            }, (r) => {
+            }, () => {
                this.logError('getEnvironmentContext: Get user information MvxMCSvt?CMDTP=USER&CMDVAL=M3USER_OPT failed.');
                this.environmentContext = context;
                subject.error(context);
@@ -245,8 +245,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       if (tenant) {
          context.isMultiTenant = !(tenant === 'infor');
       } else {
-         // tslint:disable-next-line:max-line-length
-         this.logWarning('getEnvironmentContext: User context does not contain tenant. Verify that the H5 is version 10.3.1.0.277 or later for on-prem');
+                 this.logWarning('getEnvironmentContext: User context does not contain tenant. Verify that the H5 is version 10.3.1.0.277 or later for on-prem');
       }
       if (ionApiUrl) {
          this.logInfo('getEnvironmentContext: IonApiUrl ' + ionApiUrl);
@@ -378,7 +377,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
 
       const httpRequest = this.createHttpRequest(request);
       this.httpService.execute(httpRequest).subscribe((httpResponse: IHttpResponse) => {
-         const response = this.parseResponse(request, httpResponse.body);
+         const response = this.parseResponse(request, httpResponse.body as string);
          subject.next(response);
          subject.complete();
          this.processPending();
@@ -403,30 +402,30 @@ export class FormServiceCore extends CoreBase implements IFormService {
       };
    }
 
-   private createBody(params: any): string {
-      const str = [];
+   private createBody(params: Record<string, unknown>): string {
+      const str: string[] = [];
       for (const p of Object.keys(params)) {
-         str.push(encodeURIComponent(p) + '=' + encodeURIComponent(params[p]));
+         str.push(encodeURIComponent(p) + '=' + encodeURIComponent(String(params[p])));
       }
       return str.join('&');
    }
 
    private createError(httpResponse: IHttpResponse): IFormResponse {
       // TODO Extract HTTP code etc from the response
-      this.logError('createError: Failed to execute request');
+      this.logError('createError: Failed to execute request, status ' + (httpResponse ? httpResponse.status : ''));
       const response = new FormResponse();
       response.result = -1;
       return response;
    }
 
-   private addParam(params: any, name: string, value: any) {
+   private addParam(params: Record<string, unknown>, name: string, value: unknown) {
       if (value) {
          params[name] = value;
       }
    }
 
-   private createParams(request: IFormRequest): any {
-      const params = {};
+   private createParams(request: IFormRequest): Record<string, unknown> {
+      const params: Record<string, unknown> = {};
       if (request.params) {
          Object.assign(params, request.params);
       }
@@ -444,7 +443,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return params;
    }
 
-   private parseResponse(request: IFormRequest, content: any): IFormResponse {
+   private parseResponse(request: IFormRequest, content: string): IFormResponse {
       const response = FormParser.parse(content);
       response.request = request;
       if (!this.sessionId) {
@@ -456,7 +455,7 @@ export class FormServiceCore extends CoreBase implements IFormService {
       return response;
    }
 
-   private updateUserContextAfterLogon(userData: any, principalUser: string) {
+   private updateUserContextAfterLogon(userData: IUserContext, principalUser: string) {
       if (this.userService) {
          this.userService.updateUserContext(userData, principalUser);
       }

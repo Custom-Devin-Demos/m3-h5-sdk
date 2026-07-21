@@ -150,7 +150,7 @@ describe('Util ArrayUtil', () => {
         ArrayUtil.move(array, 1, 2);
         expect(array).toEqual([value1, value3, value2, value1]);
         ArrayUtil.move(array, 1, 5);
-        expect(array as any).toEqual([value1, value2, value1, undefined, undefined, value3]);
+        expect(array as unknown).toEqual([value1, value2, value1, undefined, undefined, value3]);
     });
 
     it('should swap items in array', () => {
@@ -159,7 +159,7 @@ describe('Util ArrayUtil', () => {
         ArrayUtil.swap(array, 1, 2);
         expect(array).toEqual([value1, value3, value2, value1]);
         ArrayUtil.swap(array, 1, 5);
-        expect(array as any).toEqual([value1, undefined, value2, value1, , value3]);
+        expect(array as unknown).toEqual([value1, undefined, value2, value1, undefined, value3]);
     });
 });
 

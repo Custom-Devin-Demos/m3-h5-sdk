@@ -38,18 +38,17 @@ export class AjaxHttpService extends CoreBase implements IHttpService {
                x.setRequestHeader(name, headers[name]);
             }
          }
-         const self = this;
-         x.onreadystatechange = function () {
+         x.onreadystatechange = () => {
             if (x.readyState === 4) {
-               self.onResponse(request, subject, x);
+               this.onResponse(request, subject, x);
             }
          };
          if (method === 'GET') {
             x.send();
          } else {
-            x.send(request.body);
+            x.send(request.body as XMLHttpRequestBodyInit);
          }
-      } catch (e) {
+      } catch {
          this.onResponse(request, subject, null);
       }
 

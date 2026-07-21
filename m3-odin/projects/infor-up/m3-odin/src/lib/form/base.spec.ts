@@ -125,7 +125,7 @@ describe('FormResponse', () => {
 describe('Bookmark', () => {
     it('should return a URI', () => {
         const bookmarkData: IBookmark = { program: 'OPS610', source: 'FOO' };
-        spyOn(Bookmark, 'toParams').and.callFake((bm, uc) => {
+        spyOn(Bookmark, 'toParams').and.callFake((bm) => {
             expect(bm).toBe(bookmarkData);
             return { BM_SOURCE: bookmarkData.source, BM_PROGRAM: bookmarkData.program, Foo: 'Bar' };
         });
@@ -177,7 +177,7 @@ describe('Bookmark', () => {
         values[key] = 'Bar';
         bookmarkData.keyNames = key;
         bookmarkData.values = values;
-        const spyCreateValues = spyOn(Bookmark as any, 'createValues');
+        const spyCreateValues = spyOn(Bookmark as unknown as { createValues: (userContext: IUserContext, keyString: string, values: Record<string, string>, isKeys: boolean) => string }, 'createValues');
         spyCreateValues.and.callFake((uc: IUserContext, keyNames, vals, isKeys) => {
             expect(uc).toBe(userContext);
             expect(keyNames).toBe(key);

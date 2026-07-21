@@ -229,8 +229,8 @@ export class ListRow {
    public isSelected: boolean;
    public isProtected: boolean;
    public index: number;
-   public items: any[];
-   public subItems: any[];
+   public items: ListCell[];
+   public subItems: ListCell[];
 }
 
 /**
@@ -486,6 +486,17 @@ export class Option {
 }
 
 /**
+ * Represents the parsed data for a basic or related option.
+ *
+ * @hidden
+ * @since 2.0.0
+ */
+export interface IOptionData {
+   option: string;
+   val: string;
+}
+
+/**
  * Represents a panel in an interactive M3 program.
  *
  * ```typescript
@@ -507,11 +518,11 @@ export class Panel {
    public viewComboBox: ComboBox;
    public viewTextBox: TextBox;
 
-   public controls: any = {};
+   public controls: Record<string, FormControl> = {};
    public controlList: FormControl[] = [];
 
-   public basicOptions: Option[];
-   public relatedOptions: Option[];
+   public basicOptions: IOptionData[];
+   public relatedOptions: IOptionData[];
 
    public list: List;
    public panelSequence?: string;
@@ -593,12 +604,10 @@ export class Panel {
    private findControlLabel(elements: FormControl[], control: FormControl): Label {
       const left = control.getLeft();
       let top = control.getTop();
-      let label: Label;
-      let i: number;
 
       // First try to find a label to the left of the control.
-      for (i = 0; i < elements.length; i++) {
-         label = <Label>elements[i];
+      for (const element of elements) {
+         const label = element as Label;
          if (label.type === ControlType.label && label.getTop() === top) {
             const labelLeft = label.getLeft();
             if (labelLeft < left) {
@@ -616,8 +625,8 @@ export class Panel {
       top--;
       if (top <= 0) { return null; }
 
-      for (i = 0; i < elements.length; i++) {
-         label = <Label>elements[i];
+      for (const element of elements) {
+         const label = element as Label;
          if (label.type === ControlType.label && label.getTop() === top) {
             if (label.getLeft() === left) {
                if (!label.isAdditionalInfo) {
@@ -637,8 +646,8 @@ export class Panel {
       const top = control.getTop();
 
       // Find a matching label with the isAdditionalInfo property set to true
-      for (let i = 0; i < elements.length; i++) {
-         const label = <Label>elements[i];
+      for (const element of elements) {
+         const label = element as Label;
          if (label.isAdditionalInfo) {
             const labelTop = label.getTop();
             if (labelTop === top) {

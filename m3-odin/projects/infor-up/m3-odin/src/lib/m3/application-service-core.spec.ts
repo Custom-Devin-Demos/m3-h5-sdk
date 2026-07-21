@@ -1,6 +1,8 @@
 import { ApplicationServiceCore, UserServiceCore } from '../m3';
 import { IMessage } from '../m3/types';
 
+type Spyable = Record<string, (...args: unknown[]) => unknown>;
+
 describe('ApplicationServiceCore', () => {
     let service: ApplicationServiceCore;
     const message: IMessage = {
@@ -18,7 +20,7 @@ describe('ApplicationServiceCore', () => {
     });
 
     it('should launch m3 app', () => {
-        const spySendMessage = spyOn(service as any, 'sendMessage').and.callFake((message) => {
+        const spySendMessage = spyOn(service as unknown as Spyable, 'sendMessage').and.callFake((message) => {
             expect(message).toBe(message);
         });
         service.launch(message.m3Parameter.link);
@@ -27,7 +29,7 @@ describe('ApplicationServiceCore', () => {
 
     it('should post message', () => {
         const spyPostMessage = spyOn(parent, 'postMessage').and.callFake((message) => {
-            expect(message).toBe('{\"m3Command\":\"launch\",\"m3Parameter\":{\"link\":\"foo\"}}');
+            expect(message).toBe('{"m3Command":"launch","m3Parameter":{"link":"foo"}}');
          });
         service['sendMessage'](message);
         expect(spyPostMessage).toHaveBeenCalled();

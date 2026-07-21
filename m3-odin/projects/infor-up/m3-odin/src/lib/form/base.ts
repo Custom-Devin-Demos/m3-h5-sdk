@@ -38,7 +38,7 @@ export interface IFormRequest {
    /**
     * Additional request parameters.
     */
-   params?: any;
+   params?: Record<string, unknown>;
 
    /**
     * Optional request parameter resolver function that will be called when the user context is available.
@@ -74,7 +74,7 @@ export interface IFormResponse extends IErrorState {
    /**
     * Gets the user data if the response is from a successfull login request.
     */
-   userData?: any;
+   userData?: IUserContext;
 
    /**
     * The response document.
@@ -199,7 +199,7 @@ export class FormResponse extends ErrorState implements IFormResponse {
    /**
     * Gets the user data values if the form request was a login request.
     */
-   public userData?: any;
+   public userData?: IUserContext;
 
    public document?: Document;
 
@@ -240,11 +240,11 @@ export class FormResponse extends ErrorState implements IFormResponse {
    }
 
    getControls(names: string[]): FormControl[] {
-      const controls = [];
+      const controls: FormControl[] = [];
       const panels = this.panels;
-      const found = {};
+      const found: Record<string, boolean> = {};
       if (panels) {
-         for (const panel of panels) {
+         panels.forEach(() => {
             for (const name of names) {
                if (!found[name]) {
                   const control = this.getControl(name);
@@ -254,7 +254,7 @@ export class FormResponse extends ErrorState implements IFormResponse {
                   }
                }
             }
-         }
+         });
       }
       return controls;
    }
@@ -273,11 +273,11 @@ export class FormResponse extends ErrorState implements IFormResponse {
    }
 
    getControlInfos(names: string[]): IFormControlInfo[] {
-      const controls = [];
+      const controls: IFormControlInfo[] = [];
       const panels = this.panels;
-      const found = {};
+      const found: Record<string, boolean> = {};
       if (panels) {
-         for (const panel of panels) {
+         panels.forEach(() => {
             for (const name of names) {
                if (!found[name]) {
                   const control = this.getControlInfo(name);
@@ -287,7 +287,7 @@ export class FormResponse extends ErrorState implements IFormResponse {
                   }
                }
             }
-         }
+         });
       }
       return controls;
    }
@@ -326,13 +326,13 @@ export class Bookmark {
       return bookmark.source ? bookmark.source : 'Web';
    }
 
-   private static add(params: any, name: string, value: string) {
+   private static add(params: Record<string, unknown>, name: string, value: string) {
       if (name && value) {
          params[name] = value;
       }
    }
 
-   private static addBool(params: any, name: string, value: boolean) {
+   private static addBool(params: Record<string, unknown>, name: string, value: boolean) {
       if (name) {
          params[name] = value ? 'True' : 'False';
       }
@@ -359,12 +359,11 @@ export class Bookmark {
       return str;
    }
 
-   private static createValues(userContext: IUserContext, keyString: string, values: any, isKeys: boolean) {
+   private static createValues(userContext: IUserContext, keyString: string, values: Record<string, string>, isKeys: boolean) {
       let str = '';
 
       const keys = keyString.split(',');
-      for (let i = 0; i < keys.length; i++) {
-         const key = keys[i];
+      for (const key of keys) {
          let value = values[key];
          if (value === '' || (!value && isKeys)) {
             // Automatically convert the empty string to a blank that is expected by BE for optional values.
@@ -405,14 +404,14 @@ export class Bookmark {
    public static toUri(bookmark: IBookmark, userContext?: IUserContext): string {
       const params = Bookmark.toParams(bookmark, userContext);
       let query = '';
-      const nameMap = Bookmark.nameMap;
-      for (const param in params) {
+      const nameMap: Record<string, string> = Bookmark.nameMap;
+      for (const param of Object.keys(params)) {
          if (param) {
             const name = nameMap[param] || param;
             if (query) {
                query += '&';
             }
-            query += name + '=' + encodeURIComponent(params[param]);
+            query += name + '=' + encodeURIComponent(String(params[param]));
          }
       }
 
@@ -420,8 +419,8 @@ export class Bookmark {
       return uri;
    }
 
-   public static toParams(bookmark: IBookmark, userContext: IUserContext): any {
-      const params = bookmark.params || {};
+   public static toParams(bookmark: IBookmark, userContext: IUserContext): Record<string, unknown> {
+      const params: Record<string, unknown> = bookmark.params || {};
 
       this.add(params, 'BM_PROGRAM', bookmark.program);
       this.add(params, 'BM_PANEL_SEQUENCE', bookmark.panelSequence);
