@@ -7,6 +7,86 @@ import { IMIMetadataInfo, IMIMetadataMap, IMIResponse, IMIService, MIDataType } 
 import { IMIRequest } from './types';
 
 /**
+ * Common error fields shared by the raw M3 API v2 response envelope and transaction results.
+ * @hidden
+ */
+interface IMIRawErrorV2 {
+   errorCode?: string;
+   errorField?: string;
+   errorType?: string;
+   terminationErrorType?: string;
+   terminationReason?: string;
+   errorMessage?: string;
+}
+
+/**
+ * Raw M3 API v2 transaction result.
+ * @hidden
+ */
+interface IMIRawResultV2 extends IMIRawErrorV2 {
+   records?: Record<string, string>[];
+}
+
+/**
+ * Raw M3 API v2 response envelope.
+ * @hidden
+ */
+interface IMIRawContentV2 extends IMIRawErrorV2 {
+   results?: IMIRawResultV2[];
+   nrOfFailedTransactions?: number;
+   wasTerminated?: boolean;
+}
+
+/**
+ * Raw M3 API v1 error fields.
+ * @hidden
+ */
+interface IMIRawErrorV1 {
+   '@code'?: string;
+   '@field'?: string;
+   '@type'?: string;
+   Message?: string;
+}
+
+/**
+ * Raw M3 API v1 name/value pair.
+ * @hidden
+ */
+interface IMIRawNameValueV1 {
+   Name: string;
+   Value: string;
+}
+
+/**
+ * Raw M3 API v1 record.
+ * @hidden
+ */
+interface IMIRawRecordV1 {
+   NameValue?: IMIRawNameValueV1[];
+}
+
+/**
+ * Raw M3 API v1 metadata field.
+ * @hidden
+ */
+interface IMIRawMetadataFieldV1 {
+   '@name': string;
+   '@length': number;
+   '@type': string;
+   '@description': string;
+}
+
+/**
+ * Raw M3 API v1 response envelope.
+ * @hidden
+ */
+interface IMIRawContentV1 extends IMIRawErrorV1 {
+   ErrorMessage?: IMIRawErrorV1;
+   Metadata?: { Field?: IMIRawMetadataFieldV1[] };
+   MIRecord?: IMIRawRecordV1[];
+}
+
+/**
  * Represents input and output records used when executing M3 MI transactions.
  *
  * ```typescript
@@ -42,10 +122,15 @@ import { IMIRequest } from './types';
  */
 export class MIRecord {
    /**
+    * Allows dynamic access to MI field values by field name.
+    */
+   [key: string]: unknown;
+
+   /**
     * Creates a new MIRecord instance
     * @param values Optional initial values.
     */
-   public constructor(values?: any) {
+   public constructor(values?: Record<string, unknown> | MIRecord) {
       if (values) {
          // Copy values
          Object.assign(this, values);
@@ -56,7 +141,7 @@ export class MIRecord {
     * Gets or sets a field metadata map.
     * To get metdata the [IMIRequest.includemetadata] property has to be set to true.
     */
-   public metadata: IMIMetadataMap = null;
+   public metadata: IMIMetadataMap | null = null;
 
    /**
     * Sets a number by converting it to a string using the dot as decimal separator.
@@ -113,12 +198,12 @@ export class MIRecord {
 export class MIResponse implements IMIResponse {
    public program: string = null;
    public transaction: string = null;
-   public tag: any;
+   public tag: unknown;
    public item: MIRecord;
    public items: MIRecord[];
    public errorField: string;
    public errorType: string;
-   public error: any;
+   public error: unknown;
    public errorMessage: string;
    public errorCode: string;
    public metadata: IMIMetadataMap;
@@ -143,7 +228,7 @@ export class MIUtil {
     * @param date The value to check.
     * @returns True if the value if a Date.
     */
-   public static isDate(date: any): boolean {
+   public static isDate(date: unknown): date is Date {
       return date instanceof Date && !Number.isNaN(date.valueOf());
    }
 
@@ -152,14 +237,14 @@ export class MIUtil {
     * @param The value, a date, string or number. Note that the value has to be a Date object for dates and a number for numbers.
     * @returns A string in MI format.
     */
-   public static toMIFormat(value: any): string {
+   public static toMIFormat(value: unknown): string {
       if (!CoreUtil.hasValue(value)) {
          return '';
       }
       if (MIUtil.isDate(value)) {
          return MIUtil.getDateFormatted(value);
       } else {
-         return value.toString(); // Default separator for numbers are .
+         return String(value); // Default separator for numbers are .
       }
    }
 
@@ -176,7 +261,7 @@ export class MIUtil {
     */
    public static createUpdateRecord(
       originalValues: MIRecord,
-      newRecord: any,
+      newRecord: MIRecord | Record<string, unknown>,
       fieldNames: string[],
       mandatoryFields: string[],
    ): MIRecord {
@@ -242,12 +327,9 @@ export class MIUtil {
     *
     */
    public static metadataToArray(metadataMap: IMIMetadataMap): IMIMetadataInfo[] {
-      const array = new Array();
-      for (const field in metadataMap) {
-         if (metadataMap.hasOwnProperty(field)) {
-            const metadata = metadataMap[field];
-            array.push(metadata);
-         }
+      const array: IMIMetadataInfo[] = [];
+      for (const field of Object.keys(metadataMap)) {
+         array.push(metadataMap[field]);
       }
       return array;
    }
@@ -372,7 +454,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return this.executeHttp(httpRequest).pipe(
          switchMap((httpResponse) => {
             this.csrfStatus = httpResponse.status;
-            this.csrfToken = httpResponse.body;
+            this.csrfToken = httpResponse.body as string;
             this.csrfTimestamp = Date.now();
             return this.executeInternal(request);
          }),
@@ -394,7 +476,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       );
    }
 
-   private executeHttp<T>(request: IHttpRequest): Observable<IHttpResponse> {
+   private executeHttp(request: IHttpRequest): Observable<IHttpResponse> {
       if (MIServiceCore.isIonApi) {
          // return MIService.widgetContext.executeIonApiAsync(options);
       }
@@ -494,14 +576,12 @@ export class MIServiceCore extends CoreBase implements IMIService {
       let recordAdded = false;
       const record = request.record;
       if (record) {
-         for (const field in record) {
-            if (record.hasOwnProperty(field)) {
-               const value = record[field];
-               if (value != null) {
-                  url += (recordAdded ? '&' : '') + field + '=' + encodeURIComponent(value);
-                  if (!recordAdded) {
-                     recordAdded = true;
-                  }
+         for (const field of Object.keys(record)) {
+            const value = record[field];
+            if (value != null) {
+               url += (recordAdded ? '&' : '') + field + '=' + encodeURIComponent(String(value));
+               if (!recordAdded) {
+                  recordAdded = true;
                }
             }
          }
@@ -623,16 +703,20 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return this.execute(metadataRequest);
    }
 
-   private parseMIMetadata(response: IMIResponse, outputFields?: string[]): any {
+   private parseMIMetadata(response: IMIResponse, outputFields?: string[]): IMIMetadataMap {
       const items = response.items || [];
+      const metadata: IMIMetadataMap = {};
 
-      const metadata = items.reduce((acc, { FLNM, FLDS, LENG, TYPE }) => {
-         if (!outputFields || outputFields.length === 0 || outputFields.includes(FLNM)) {
+      for (const item of items) {
+         const flnm = item['FLNM'] as string;
+         const flds = item['FLDS'] as string;
+         const leng = item['LENG'] as string;
+         const type = item['TYPE'] as string;
+         if (!outputFields || outputFields.length === 0 || outputFields.includes(flnm)) {
             // Create MIMetadataInfo instances so they have the isString(), isNumeric(), isDate() methods
-            acc[FLNM] = new MIMetadataInfo(FLNM, Number.parseInt(LENG), TYPE, FLDS);
+            metadata[flnm] = new MIMetadataInfo(flnm, Number.parseInt(leng), type, flds);
          }
-         return acc;
-      }, {});
+      }
 
       return metadata;
    }
@@ -641,8 +725,8 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return request['baseUrl'] || MIServiceCore.baseUrl;
    }
 
-   private parseMessageV1(response: IMIResponse, content: any) {
-      const errorContent = content.ErrorMessage || content; // Error can be in the response, or in an ErrorMessage object, see KB 2159861
+   private parseMessageV1(response: IMIResponse, content: IMIRawContentV1) {
+      const errorContent: IMIRawErrorV1 = content.ErrorMessage || content; // Error can be in the response, or in an ErrorMessage object, see KB 2159861
       const code = errorContent['@code'];
       const field = errorContent['@field'];
       const errorType = errorContent['@type'];
@@ -662,10 +746,10 @@ export class MIServiceCore extends CoreBase implements IMIService {
       response.errorType = errorContent['@type'];
    }
 
-   private parseMessageV2(response: IMIResponse, content: any): void {
+   private parseMessageV2(response: IMIResponse, content: IMIRawContentV2): void {
       // For HTTP 400 errors, error info is at the top level
       // For HTTP 200 errors, error info is in results[0]
-      const errorContent = content.results && content.results.length > 0 ? content.results[0] : content;
+      const errorContent: IMIRawErrorV2 = content.results && content.results.length > 0 ? content.results[0] : content;
 
       const code = errorContent['errorCode'];
       const field = errorContent['errorField'];
@@ -691,15 +775,17 @@ export class MIServiceCore extends CoreBase implements IMIService {
    /**
     * @hidden
     */
-   public parseResponse(request: IMIRequest, content: any): IMIResponse {
-      return request.version === 2 ? this.parseResponseV2(request, content) : this.parseResponseV1(request, content);
+   public parseResponse(request: IMIRequest, content: unknown): IMIResponse {
+      return request.version === 2
+         ? this.parseResponseV2(request, content as IMIRawContentV2)
+         : this.parseResponseV1(request, content as IMIRawContentV1);
    }
 
-   private parseResponseV1(request: IMIRequest, content: any): IMIResponse {
+   private parseResponseV1(request: IMIRequest, content: IMIRawContentV1): IMIResponse {
       const response: IMIResponse = new MIResponse();
       response.tag = request.tag;
 
-      const items = [];
+      const items: MIRecord[] = [];
       response.items = items;
       response.program = request.program;
       response.transaction = request.transaction;
@@ -719,15 +805,13 @@ export class MIServiceCore extends CoreBase implements IMIService {
       }
 
       const isTypedOutput = request.typedOutput;
-      for (let i = 0; i < records.length; i++) {
-         const record: any = records[i];
+      for (const record of records) {
          if (record != null) {
             const miRecord = new MIRecord();
             miRecord.metadata = metadata;
 
             if (record.NameValue) {
-               for (let index = 0; index < record.NameValue.length; index++) {
-                  const nameValue = record.NameValue[index];
+               for (const nameValue of record.NameValue) {
                   const name: string = nameValue.Name;
                   let value: string = nameValue.Value;
                   if (value != null) {
@@ -754,7 +838,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
    /**
     * @hidden
     */
-   private parseResponseV2(request: IMIRequest, content: any): IMIResponse {
+   private parseResponseV2(request: IMIRequest, content: IMIRawContentV2): IMIResponse {
       const response: IMIResponse = new MIResponse();
       response.tag = request.tag;
       response.program = request.program;
@@ -783,7 +867,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
     * Parse V2 response with metadata already available (for typed output)
     * @hidden
     */
-   private parseResponseV2WithMetadata(request: IMIRequest, content: any, metadata: IMIMetadataMap): IMIResponse {
+   private parseResponseV2WithMetadata(request: IMIRequest, content: IMIRawContentV2, metadata: IMIMetadataMap): IMIResponse {
       const response: IMIResponse = new MIResponse();
       response.tag = request.tag;
       response.program = request.program;
@@ -806,21 +890,22 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return response;
    }
 
-   private hasErrors(content: any): boolean {
+   private hasErrors(content: IMIRawContentV2): boolean {
       const failedTransactions = content.nrOfFailedTransactions ?? 0;
       const wasTerminated = content.wasTerminated;
       return wasTerminated || failedTransactions > 0;
    }
 
-   private parseRecords(records: any[], typedOutput = false, metadata: IMIMetadataMap = null): MIRecord[] {
+   private parseRecords(records: Record<string, string>[], typedOutput = false, metadata: IMIMetadataMap = null): MIRecord[] {
       const items: MIRecord[] = [];
       for (const record of records) {
          if (record != null) {
             const miRecord = new MIRecord();
             // For v2, metadata is only stored at the root response level
 
-            for (const name in record) {
-               const value = record[name]?.trimEnd();
+            for (const name of Object.keys(record)) {
+               const raw = record[name];
+               const value = raw != null ? StringUtil.trimEnd(raw) : raw;
                if (typedOutput && metadata) {
                   miRecord[name] = this.getTypedValue(name, value, metadata);
                } else {
@@ -834,7 +919,7 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return items;
    }
 
-   private getTypedValue(name: string, value: string, metadata: { [k: string]: IMIMetadataInfo }): any {
+   private getTypedValue(name: string, value: string, metadata: Record<string, IMIMetadataInfo>): string | number | Date | null {
       try {
          if (metadata) {
             const metaDataInfo = metadata[name];
@@ -847,13 +932,13 @@ export class MIServiceCore extends CoreBase implements IMIService {
          } else {
             return value;
          }
-      } catch (e) {
+      } catch {
          // TODO log but only once per field / transaction / program
          return value;
       }
    }
 
-   private parseValue(value: string, metadataInfo: IMIMetadataInfo): any {
+   private parseValue(value: string, metadataInfo: IMIMetadataInfo): string | number | Date | null {
       if (metadataInfo.isString()) {
          return value;
       }
@@ -872,28 +957,25 @@ export class MIServiceCore extends CoreBase implements IMIService {
       return value;
    }
 
-   private getMetadata(content: any): IMIMetadataMap {
+   private getMetadata(content: IMIRawContentV1): IMIMetadataMap {
       try {
          const input = content.Metadata;
-         if (input?.Field?.length > 1) {
+         if (input?.Field && input.Field.length > 1) {
             const metadataMap: IMIMetadataMap = {};
             const fields = input.Field;
-            for (const record in fields) {
-               if (fields.hasOwnProperty(record)) {
-                  const entry = input.Field[record];
-                  const name = entry['@name'];
-                  const metaDataInfo = new MIMetadataInfo(
-                     name,
-                     entry['@length'],
-                     entry['@type'],
-                     entry['@description'],
-                  );
-                  metadataMap[name] = metaDataInfo;
-               }
+            for (const entry of fields) {
+               const name = entry['@name'];
+               const metaDataInfo = new MIMetadataInfo(
+                  name,
+                  entry['@length'],
+                  entry['@type'],
+                  entry['@description'],
+               );
+               metadataMap[name] = metaDataInfo;
             }
             return metadataMap;
          }
-      } catch (e) {
+      } catch {
          // TODO Support some kind of logger injection for logging.
       }
       return null;

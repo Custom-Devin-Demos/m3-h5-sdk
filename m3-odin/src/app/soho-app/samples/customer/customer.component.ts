@@ -10,8 +10,8 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
    @ViewChild('customersDatagrid') datagrid: SohoDataGridComponent;
 
    datagridOptions: SohoDataGridOptions;
-   items: any[] = [];
-   detailItem: any;
+   items: MIRecord[] = [];
+   detailItem: MIRecord;
    hasSelected: boolean;
    isBusy = false;
    isDetailBusy = false;
@@ -74,7 +74,7 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
       if (this.isBusy) { return; }
       this.setBusy(true);
 
-      this.userService.getUserContext().subscribe((context) => {
+      this.userService.getUserContext().subscribe(() => {
          const request: IMIRequest = {
             program: 'CRS610MI',
             transaction: 'LstByNumber',
@@ -100,7 +100,7 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
       });
    }
 
-   onSelected(args: any[], isSingleSelect?: boolean) {
+   onSelected(args: SohoDataGridSelectedRow[]) {
       if (this.isBusy) { return; }
 
       const newCount = args.length;
@@ -134,7 +134,11 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
    }
 
    private updateGridData() {
-      this.datagrid ? this.datagrid.dataset = this.items : this.datagridOptions.dataset = this.items;
+      if (this.datagrid) {
+         this.datagrid.dataset = this.items;
+      } else {
+         this.datagridOptions.dataset = this.items;
+      }
    }
 
    private getDetails(selectedCustomer: MIRecord) {
@@ -160,17 +164,21 @@ export class CustomerSampleComponent extends CoreBase implements OnInit {
       });
    }
 
-   private refreshGridItem(detailItem: any) {
+   private refreshGridItem(detailItem: MIRecord) {
       const selected = this.datagrid.getSelectedRows()[0];
       const clone = Object.assign(selected.data, detailItem);
       this.datagrid.updateRow(selected.idx, clone);
    }
 
    private setBusy(isBusy: boolean, isDetail?: boolean) {
-      isDetail ? this.isDetailBusy = isBusy : this.isBusy = isBusy;
+      if (isDetail) {
+         this.isDetailBusy = isBusy;
+      } else {
+         this.isBusy = isBusy;
+      }
    }
 
-   private handleError(message: string, error?: any) {
+   private handleError(message: string, error?: unknown) {
       this.logError(message, error ? '- Error: ' + JSON.stringify(error) : '');
       const buttons = [{ text: 'Ok', click: (e, modal) => { modal.close(); } }];
       this.messageService.error()

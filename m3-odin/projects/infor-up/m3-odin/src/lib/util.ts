@@ -33,7 +33,7 @@ export class ArrayUtil {
     * Checks if an item exists in an array.
     * @returns True if an item exists.
     */
-   public static contains(array: any[], value: any): boolean {
+   public static contains<T>(array: T[], value: T): boolean {
       if (array) {
          return array.indexOf(value) >= 0;
       }
@@ -47,15 +47,15 @@ export class ArrayUtil {
     * @param options Optional options for controlling the sorting.
     * @returns The sorted array.
     */
-   public static sortByProperty(array: any[], property: string, options?: ISortOptions): any[] {
+   public static sortByProperty<T>(array: T[], property: string, options?: ISortOptions): T[] {
       const ignoreCase = options && options.ignoreCase;
       return array.sort((x, y) => {
-         const xProp = x[property];
-         const yProp = y[property];
+         const xProp = (x as Record<string, unknown>)[property];
+         const yProp = (y as Record<string, unknown>)[property];
 
          // User concatenation instead of toString to avoid crashes for missing properties
-         const a = ignoreCase ? ('' + xProp).toLocaleLowerCase() : xProp;
-         const b = ignoreCase ? ('' + yProp).toLocaleLowerCase() : yProp;
+         const a: string | number = ignoreCase ? ('' + xProp).toLocaleLowerCase() : (xProp as string | number);
+         const b: string | number = ignoreCase ? ('' + yProp).toLocaleLowerCase() : (yProp as string | number);
 
          if (a > b) {
             return 1;
@@ -69,7 +69,7 @@ export class ArrayUtil {
    /**
     * Removes an item in an array.
     */
-   public static remove(array: any[], item: any): void {
+   public static remove<T>(array: T[], item: T): void {
       const index = array.indexOf(item);
       if (index >= 0) {
          array.splice(index, 1);
@@ -84,9 +84,9 @@ export class ArrayUtil {
     * @param value that value that the property should match
     * @returns the removed item or null if the item could not be found
     */
-   public static removeByProperty(array: any[], name: string, value: any): any {
+   public static removeByProperty<T>(array: T[], name: string, value: unknown): T {
       for (let i = 0; i < array.length; i++) {
-         if (array[i][name] === value) {
+         if ((array[i] as Record<string, unknown>)[name] === value) {
             return array.splice(i, 1)[0];
          }
       }
@@ -128,12 +128,12 @@ export class ArrayUtil {
    /**
     * Gets the index of an item in an array by matching the value of a specific property.
     */
-   public static indexByProperty(array: any[], name: string, value: any): number {
+   public static indexByProperty<T>(array: T[], name: string, value: unknown): number {
       if (array) {
          for (let i = 0; i < array.length; i++) {
             const item = array[i];
             if (item) {
-               if (item[name] === value) {
+               if ((item as Record<string, unknown>)[name] === value) {
                   return i;
                }
             }
@@ -145,7 +145,7 @@ export class ArrayUtil {
    /**
     * Gets the item in an array by matching the value of a specific property.
     */
-   public static itemByProperty(array: any[], name: string, value: any): any {
+   public static itemByProperty<T>(array: T[], name: string, value: unknown): T {
       const index = this.indexByProperty(array, name, value);
       return index >= 0 ? array[index] : null;
    }
@@ -153,10 +153,10 @@ export class ArrayUtil {
    /**
     * Gets the item matching the predicate.
     */
-   public static itemByPredicate<T>(array: T[], predicate: (item: T) => Object) {
-      for (let i = 0; i < array.length; i++) {
-         if (predicate(array[i])) {
-            return array[i];
+   public static itemByPredicate<T>(array: T[], predicate: (item: T) => object) {
+      for (const item of array) {
+         if (predicate(item)) {
+            return item;
          }
       }
       return null;
@@ -165,11 +165,11 @@ export class ArrayUtil {
    /**
     * Filters an array based on a predicate.
     */
-   public static filterByPredicate<T>(array: T[], predicate: (item: T) => Object): T[] {
+   public static filterByPredicate<T>(array: T[], predicate: (item: T) => object): T[] {
       const target: T[] = [];
-      for (let i = 0; i < array.length; i++) {
-         if (predicate(array[i])) {
-            target.push(array[i]);
+      for (const item of array) {
+         if (predicate(item)) {
+            target.push(item);
          }
       }
       return target;
@@ -179,7 +179,7 @@ export class ArrayUtil {
     * Checks if an item exists in an array by matching the value of a specific property.
     * @ returns True if an item with the property and value exists.
     */
-   public static containsByProperty(array: any[], name: string, value: any): boolean {
+   public static containsByProperty<T>(array: T[], name: string, value: unknown): boolean {
       return this.indexByProperty(array, name, value) >= 0;
    }
 
@@ -187,7 +187,7 @@ export class ArrayUtil {
     * Gets the last item in an array.
     * @returns The last item or null if the array is null or empty.
     */
-   public static last(array: any[]): any {
+   public static last<T>(array: T[]): T {
       if (array && array.length > 0) {
          return array[array.length - 1];
       }
@@ -231,11 +231,11 @@ export class ArrayUtil {
    /**
     * Moves a object in an array to another index.
     */
-   public static move(array: any[], index: number, newIndex: number): void {
+   public static move<T>(array: T[], index: number, newIndex: number): void {
       if (newIndex >= array.length) {
          let k = newIndex - array.length;
          while ((k--) + 1) {
-            array.push(undefined);
+            array.push(undefined as T);
          }
       }
       array.splice(newIndex, 0, array.splice(index, 1)[0]);
@@ -248,7 +248,7 @@ export class ArrayUtil {
     * @param index1 the index of the first item
     * @param index2 the index of the second item
     */
-   public static swap(items: any[], index1: number, index2: number): void {
+   public static swap<T>(items: T[], index1: number, index2: number): void {
       const temp = items[index1];
       items[index1] = items[index2];
       items[index2] = temp;
@@ -303,8 +303,8 @@ export class NumUtil {
     * @param n The value to check.
     * @returns True if the value is a number.
     */
-   public static isNumber(n: any): boolean {
-      return !isNaN(parseFloat(n)) && isFinite(n);
+   public static isNumber(n: unknown): boolean {
+      return !isNaN(parseFloat(n as string)) && isFinite(n as number);
    }
 
    /**
@@ -313,11 +313,12 @@ export class NumUtil {
     * @param defaultValue Optional default value to return if the string cannot be parsed. The default is zero.
     * @returns An integer parsed from the string or the default value.
     */
-   public static getInt(s: string, defaultValue: number = 0) {
+   public static getInt(s: string, defaultValue = 0) {
       if (s) {
          try {
             return parseInt(s, 10);
-         } catch (e) {
+         } catch {
+            // Ignore parse errors and return the default value.
          }
       }
       return defaultValue;
@@ -334,7 +335,7 @@ export class NumUtil {
     * @param value The value to format which can be a number or a number in string format.
     * @param options Optional formatting options.
     */
-   public static format(value: any, options?: INumberFormatOptions): string {
+   public static format(value: number | string, options?: INumberFormatOptions): string {
       let s = value.toString();
       if ('' === s) {
          return s;
@@ -391,20 +392,18 @@ export class CoreUtil {
    private static chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
    public static getUuid(prefix: string): string {
-      // tslint:disable:no-bitwise
-      return prefix + (((1 + Math.random()) * 0x10000) | 0).toString(16).substring(1) +
+           return prefix + (((1 + Math.random()) * 0x10000) | 0).toString(16).substring(1) +
          (((1 + Math.random()) * 0x10000) | 0).toString(16).substring(1);
-      // tslint:enable:no-bitwise
-   }
+        }
 
-   public static hasValue(anyObject: any): boolean {
+   public static hasValue(anyObject: unknown): boolean {
       if (typeof anyObject !== 'undefined') {
          return anyObject != null;
       }
       return false;
    }
 
-   public static isUndefined(anyObject: any): boolean {
+   public static isUndefined(anyObject: unknown): boolean {
       return typeof anyObject === 'undefined';
    }
 
@@ -412,7 +411,7 @@ export class CoreUtil {
     * Creates a string with random uppercase letters and numbers.
     * The default length is 16 if the stringLength parameter is omitted.
     */
-   public static random(stringLength: number = 16): string {
+   public static random(stringLength = 16): string {
       const chars = CoreUtil.chars;
       let randomstring = '';
       for (let i = 0; i < stringLength; i++) {
@@ -477,16 +476,16 @@ export class StringUtil {
       return value.replace(/\s+$/, '');
    }
 
-   public static format(...args: any[]): string {
+   public static format(...args: unknown[]): string {
       let stringValue = 'missing';
       try {
-         stringValue = args[0];
-         const params = Array.prototype.slice.call(args, 1);
-         stringValue = stringValue.replace(/{(\d+)}/g, function (): any {
-            const value = params[arguments[1]];
-            return (typeof value !== 'undefined' ? value : arguments[0]);
+         stringValue = args[0] as string;
+         const params = args.slice(1);
+         stringValue = stringValue.replace(/{(\d+)}/g, (match: string, indexStr: string): string => {
+            const value = params[Number(indexStr)];
+            return (typeof value !== 'undefined' ? String(value) : match);
          });
-      } catch (ex) {
+      } catch {
          // TODO Log?
          // Log.error('Failed to format string. Args: ' + args);
       }
@@ -504,7 +503,7 @@ export class StringUtil {
  * @since 2.0.0
  */
 export class HttpUtil {
-   private static queryMap: { [key: string]: string };
+   private static queryMap: Record<string, string>;
    private static jsonStart = /^\[|^\{(?!\{)/;
    private static jsonEnds = {
       '[': /]$/,
@@ -543,7 +542,7 @@ export class HttpUtil {
     *
     * @returns A string map with query parameters.
     */
-   public static getQuery(): { [key: string]: string } {
+   public static getQuery(): Record<string, string> {
       let map = HttpUtil.queryMap;
       if (!map) {
          HttpUtil.queryMap = map = HttpUtil.parseQuery(window.location.search);
@@ -569,7 +568,7 @@ export class HttpUtil {
    * @param query A query string.
    * @returns A parameter map.
    */
-   public static parseQuery(query: string): { [key: string]: string } {
+   public static parseQuery(query: string): Record<string, string> {
       if (query.indexOf('?') === 0) {
          query = query.substring(1);
       }
@@ -615,14 +614,14 @@ export class HttpUtil {
     * @param params An object to convert to a query string.
     * @returns A query string with encoded values.
     */
-   public static toQuery(params: any): string {
+   public static toQuery(params: Record<string, unknown>): string {
       let query = '';
       for (const key of Object.keys(params)) {
          if (query.length > 0) {
             query += '&';
          }
-         let value = params[key];
-         value = value != null ? value.toString() : '';
+         const raw = params[key];
+         const value = raw != null ? String(raw) : '';
          if (value.length > 0) {
             query += key + '=' + encodeURIComponent(value);
          } else {
@@ -640,7 +639,7 @@ export class HttpUtil {
    public static isIframe(): boolean {
       try {
          return window.self !== window.top;
-      } catch (e) {
+      } catch {
          return true;
       }
    }

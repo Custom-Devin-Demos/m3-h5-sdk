@@ -1,7 +1,8 @@
+import { IUserContext } from '../m3/types';
 import { NumUtil, StringUtil } from '../util';
 import { FormResponse, IFormResponse } from './base';
 import { FormConstants, Protocol, XmlNames } from './constants';
-import { Button, CheckBox, ComboBox, ComboBoxItem, Constraint, DatePicker, FormControl, GroupBox, Label, List, ListCell, ListColumn, ListRow, Panel, Position, TextBox } from './elements';
+import { Button, CheckBox, ComboBox, ComboBoxItem, Constraint, DatePicker, FormControl, GroupBox, IOptionData, Label, List, ListCell, ListColumn, ListRow, Panel, Position, TextBox } from './elements';
 
 /**
  * The Node.localName property has been removed from the TypeScript typings (lib.dom.d.ts). Probably because
@@ -34,7 +35,7 @@ export class FormParser {
    private static domParser: DOMParser;
    private static counter = 0;
    private static idCounter = 0;
-   private uniqueNames: any;
+   private uniqueNames: Record<string, string>;
 
    public static parseXml(content: string): Document {
       if (!FormParser.domParser) {
@@ -72,9 +73,9 @@ export class FormParser {
    private parseUserData(node: Node, element: FormResponse) {
       const childNodes = node.childNodes;
       if (childNodes) {
-         const userData = {};
-         for (let i = 0; i < childNodes.length; i++) {
-            const valueNode: DeprecatedNode = childNodes[i];
+         const userData = {} as IUserContext;
+         for (const child of Array.from(childNodes)) {
+            const valueNode = child as DeprecatedNode;
             userData[valueNode.localName] = valueNode.textContent;
          }
          element.userData = userData;
@@ -131,8 +132,8 @@ export class FormParser {
             return element;
          }
 
-         for (let i = 0; i < panels.length; i++) {
-            this.parsePanel(panels[i], element);
+         for (const panel of Array.from(panels)) {
+            this.parsePanel(panel, element);
          }
       } else {
          // TODO
@@ -320,8 +321,8 @@ export class FormParser {
 
       const itemNodes = node.childNodes;
       if (itemNodes) {
-         for (let i = 0; i < itemNodes.length; i++) {
-            const itemNode: DeprecatedNode = itemNodes[i];
+         for (const itemNodeRaw of Array.from(itemNodes)) {
+            const itemNode = itemNodeRaw as DeprecatedNode;
             if (itemNode.localName === XmlNames.elementComboBoxValue) {
                const item = new ComboBoxItem();
                item.value = XmlUtil.getAttribute(itemNode, XmlNames.attributeValue);
@@ -396,9 +397,9 @@ export class FormParser {
    private getRowIndex(rowName: string): number {
       try {
          return parseInt(rowName.substring(1), 10) - 1; // 1-based list
-      } catch (ignore) {
+      } catch {
+         return -1;
       }
-      return -1;
    }
 
    private parseListRow(rowNode: Node, listElement: List): ListRow {
@@ -498,8 +499,7 @@ export class FormParser {
       const subNodes = XmlUtil.selectNodes(subRow, 'SC');
       if (subNodes) {
          row.subItems = [];
-         for (let j = 0; j < subNodes.length; j++) {
-            const subNode = subNodes[j];
+         for (const subNode of subNodes) {
             const cell = new ListCell();
             cell.text = this.getStringTrimEnd(subNode);
             cell.span = XmlUtil.getIntAttribute(subNode, 'colspan', 0);
@@ -515,8 +515,8 @@ export class FormParser {
       const nodes = XmlUtil.selectNodes(listNode, 'LView/LRows/LR');
       if (nodes == null) { return; }
 
-      for (let i = 0; i < nodes.length; i++) {
-         const row = this.parseListRow(nodes[i], listElement);
+      for (const node of nodes) {
+         const row = this.parseListRow(node, listElement);
          if (row && row.index >= 0) {
             listElement.items.push(row);
          }
@@ -530,8 +530,8 @@ export class FormParser {
       listElement.subColumns = [];
 
       let index = listElement.columns.length;
-      for (let i = 0; i < nodes.length; i++) {
-         const column = this.parseColumn(nodes[i], index);
+      for (const node of nodes) {
+         const column = this.parseColumn(node, index);
          listElement.subColumns.push(column);
          index++;
       }
@@ -652,9 +652,9 @@ export class FormParser {
    }
 
    private parseObjects(nodes: NodeList, response: FormResponse, panelElement: Panel) {
-      for (let i = 0; i < nodes.length; i++) {
-         const node: DeprecatedNode = nodes[i];
-         let childElement: any = null;
+      for (const rawNode of Array.from(nodes)) {
+         const node = rawNode as DeprecatedNode;
+         let childElement: FormControl = null;
          const name = node.localName;
          switch (name) {
             case XmlNames.elementButton:
@@ -669,29 +669,37 @@ export class FormParser {
             case XmlNames.elementComboBox:
                childElement = this.parseComboBox(node, false);
                break;
-            case XmlNames.elementSortingOrderComboBox:
-               childElement = this.parseComboBox(node, false);
-               childElement.isSpecial = true;
-               panelElement.sortingOrderComboBox = childElement;
+            case XmlNames.elementSortingOrderComboBox: {
+               const sortingComboBox = this.parseComboBox(node, false);
+               sortingComboBox.isSpecial = true;
+               panelElement.sortingOrderComboBox = sortingComboBox;
+               childElement = sortingComboBox;
                break;
-            case XmlNames.elementViewComboBox:
-               childElement = this.parseComboBox(node, false);
-               childElement.isSpecial = true;
-               panelElement.viewComboBox = childElement;
+            }
+            case XmlNames.elementViewComboBox: {
+               const viewComboBox = this.parseComboBox(node, false);
+               viewComboBox.isSpecial = true;
+               panelElement.viewComboBox = viewComboBox;
+               childElement = viewComboBox;
                break;
+            }
             case XmlNames.elementEntryField:
                childElement = this.parseTextBox(node, false, panelElement);
                break;
-            case XmlNames.elementSortingOrderEntryField:
-               childElement = this.parseTextBox(node, false, panelElement);
-               childElement.isSpecial = true;
-               panelElement.sortingOrderTextBox = childElement;
+            case XmlNames.elementSortingOrderEntryField: {
+               const sortingTextBox = this.parseTextBox(node, false, panelElement);
+               sortingTextBox.isSpecial = true;
+               panelElement.sortingOrderTextBox = sortingTextBox;
+               childElement = sortingTextBox;
                break;
-            case XmlNames.elementViewEntryField:
-               childElement = this.parseTextBox(node, false, panelElement);
-               childElement.isSpecial = true;
-               panelElement.viewTextBox = childElement;
+            }
+            case XmlNames.elementViewEntryField: {
+               const viewTextBox = this.parseTextBox(node, false, panelElement);
+               viewTextBox.isSpecial = true;
+               panelElement.viewTextBox = viewTextBox;
+               childElement = viewTextBox;
                break;
+            }
             case XmlNames.elementGroupBox:
                childElement = this.parseGroupBox(node);
                break;
@@ -759,7 +767,7 @@ export class FormParser {
    private parseBasicOptions(node: Node, element: Panel) {
       element.basicOptions = this.parseOptions(node, XmlNames.elementBasicOption);
       const last = element.basicOptions.pop();
-      if (last['val'] !== 0) {
+      if ((last.val as unknown) !== 0) {
          element.basicOptions.push(last); // Push it back if its not related options
       }
    }
@@ -768,15 +776,14 @@ export class FormParser {
       element.relatedOptions = this.parseOptions(node, XmlNames.elementRelatedOption);
    }
 
-   private parseOptions(node: Node, optionNodeName: string): any[] {
-      const options = [];
+   private parseOptions(node: Node, optionNodeName: string): IOptionData[] {
+      const options: IOptionData[] = [];
 
       const nodes: Node[] = XmlUtil.selectNodes(node, optionNodeName);
       if (nodes == null) { return options; }
 
-      // TODO Typings for Node
-      nodes.forEach((optionNode: any, index: number) => {
-         options.push({ option: optionNode.textContent, val: optionNode.attributes['val'].nodeValue });
+      nodes.forEach((optionNode: Node) => {
+         options.push({ option: optionNode.textContent, val: (optionNode as Element).attributes.getNamedItem('val').nodeValue });
       });
 
       return options;
@@ -790,16 +797,16 @@ export class FormParser {
  */
 export class XmlUtil {
 
-   public static getBoolean(s: string, defaultValue: boolean = false) {
+   public static getBoolean(s: string, defaultValue = false) {
       if (s && s.length > 0) {
          return s[0].toLowerCase() === 't';
       }
       return defaultValue;
    }
 
-   // TODO Typings for Node (node: Node)?
-   public static getAttribute(node: any, name: string): string {
-      const a = node.hasAttributes() ? node.attributes.getNamedItem(name) : null;
+   public static getAttribute(node: Node, name: string): string {
+      const element = node as Element;
+      const a = element.hasAttributes() ? element.attributes.getNamedItem(name) : null;
       return a != null ? a.textContent : null;
    }
 
@@ -828,9 +835,9 @@ export class XmlUtil {
       const name = path[0];
       if (path.length === 1) {
          // Last part of the path, add all matching controls
-         for (let i = 0; i < parent.childNodes.length; i++) {
-            node = parent.childNodes[i];
-            if (node.localName === name) {
+         for (const child of Array.from(parent.childNodes)) {
+            node = child;
+            if ((node as DeprecatedNode).localName === name) {
                nodes.push(node);
             }
          }
@@ -849,8 +856,8 @@ export class XmlUtil {
 
    public static selectNode(parent: Node, name: string): Node {
       if (parent.hasChildNodes()) {
-         for (let i = 0; i < parent.childNodes.length; i++) {
-            const node: DeprecatedNode = parent.childNodes[i];
+         for (const child of Array.from(parent.childNodes)) {
+            const node = child as DeprecatedNode;
             if (node.localName === name) {
                return node;
             }

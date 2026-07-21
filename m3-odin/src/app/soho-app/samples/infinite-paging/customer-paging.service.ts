@@ -1,11 +1,11 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { ArrayUtil, CoreBase, IMIRequest, IMIResponse } from '@infor-up/m3-odin';
+import { ArrayUtil, CoreBase, IMIRequest, IMIResponse, MIRecord } from '@infor-up/m3-odin';
 import { MIService } from '@infor-up/m3-odin-angular';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 export interface IPagingResult {
-   items: any[];
+   items: MIRecord[];
    request?: SohoDataGridSourceRequest;
 }
 
@@ -18,7 +18,7 @@ export class CustomerPagingService extends CoreBase implements OnDestroy {
       }
    });
    private loadingSubject = new BehaviorSubject<boolean>(false);
-   private items: { [index: number]: any[] } = {};
+   private items: Record<number, MIRecord[]> = {};
    private currentPage = 0;
    private lastRecord: string;
    private endOfRecords = false;
@@ -35,7 +35,7 @@ export class CustomerPagingService extends CoreBase implements OnDestroy {
       this.loadingSubject.complete();
    }
 
-   getData(request: SohoDataGridSourceRequest): Observable<any> {
+   getData(request: SohoDataGridSourceRequest): Observable<IPagingResult> {
       switch (request.type) {
          case 'initial':
             this.getPage(this.currentPage, request);
@@ -84,7 +84,7 @@ export class CustomerPagingService extends CoreBase implements OnDestroy {
       ).subscribe((response: IMIResponse) => {
          const items = response.items;
          this.items[this.currentPage] = items;
-         this.lastRecord = ArrayUtil.last(items).CUNO;
+         this.lastRecord = ArrayUtil.last(items).CUNO as string;
          this.endOfRecords = items.length === 0 || items.length === 1 || items.length < this.maxRecords;
          request.lastPage = this.endOfRecords;
          this.dataSubject.next({ items: items, request: request });

@@ -137,7 +137,7 @@ export class IonApiServiceCore extends CoreBase implements IIonApiService {
       return subject.asObservable();
    }
 
-   private executeApi<T>(context: IIonApiContext,
+   private executeApi(context: IIonApiContext,
       options: IIonApiRequest,
       source: string,
       subject: AsyncSubject<IIonApiResponse>,
@@ -213,15 +213,13 @@ export class IonApiServiceCore extends CoreBase implements IIonApiService {
          // Check if URL has been set if not try and get it from h5
          if (StringUtil.isNullOrEmpty(context.getUrl())) {
             const message = 'ION base url is not set. ' + (this.isDev ?
-               // tslint:disable-next-line:max-line-length
-               'Using relative path in Dev mode, in production the ION URL can be set with setUrl, if not set it will be automatically retreived from H5.' :
+                             'Using relative path in Dev mode, in production the ION URL can be set with setUrl, if not set it will be automatically retreived from H5.' :
                'getEnvironmentContext will be called to lookup ION URL');
             this.logInfo(message);
             this.formService.getEnvironmentContext().subscribe((envContext) => {
                const baseUrl = envContext.ionApiUrl;
                if (StringUtil.isNullOrEmpty(baseUrl)) {
-                  // tslint:disable-next-line:max-line-length
-                  this.logError('loadToken:  Failed to resolve ION Base URL. ION Base URL is null. Verify that it has been set as a grid property in the MUA Server, or set it by calling setUrl.');
+                                   this.logError('loadToken:  Failed to resolve ION Base URL. ION Base URL is null. Verify that it has been set as a grid property in the MUA Server, or set it by calling setUrl.');
                   this.reject(pending, response);
                } else {
                   this.setUrl(baseUrl);
@@ -246,23 +244,25 @@ export class IonApiServiceCore extends CoreBase implements IIonApiService {
       return status === 401 && options.ionApiRetry !== false;
    }
 
-   private resolve<T>(items: AsyncSubject<T>[], value: any): void {
+   private resolve<T>(items: AsyncSubject<T>[], value: T): void {
       for (const item of items) {
          try {
             item.next(value);
             item.complete();
-         } catch (ignore) {
+         } catch {
+            // Ignore errors from already completed or errored subjects.
          }
       }
       // Clear the array
       items.splice(0, items.length);
    }
 
-   private reject<T>(items: AsyncSubject<T>[], reason: any): void {
+   private reject<T>(items: AsyncSubject<T>[], reason: unknown): void {
       for (const item of items) {
          try {
             item.error(reason);
-         } catch (ignore) {
+         } catch {
+            // Ignore errors from already completed or errored subjects.
          }
       }
       // Clear the array

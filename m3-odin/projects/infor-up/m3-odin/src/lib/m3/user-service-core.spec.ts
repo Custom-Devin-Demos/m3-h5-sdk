@@ -5,13 +5,15 @@ import { UserContext, UserServiceCore } from '../m3/runtime';
 import { HttpUtil } from '../util';
 import { IMessage, IUserContext } from '../m3/types';
 
+type Spyable = Record<string, (...args: unknown[]) => unknown>;
+
 class MockMIService implements IMIService {
-    execute(request: IMIRequest): Observable<IMIResponse> {
+    execute(): Observable<IMIResponse> {
         throw new Error('Method not implemented.');
     }
 
     instance = {
-        updateUserContext: (company: string, division: string): void => {
+        updateUserContext: (): void => {
             throw new Error('Method not implemented.');
         },
     };
@@ -24,21 +26,21 @@ describe('UserServiceCore', () => {
 
     beforeEach(() => {
         // Function init will be called in constructor. To avoid this a mock is placed and removed after constructor call.
-        const spy = spyOn(UserServiceCore.prototype as any, 'init').and.callFake(() => { });
+        const spy = spyOn(UserServiceCore.prototype as unknown as Spyable, 'init').and.callFake(() => { /* noop */ });
         userService = new UserServiceCore(mockService);
         spy.and.callThrough();
     });
 
     it('should initialize', (done) => {
         spyOn(HttpUtil, 'isIframe').and.returnValue(true);
-        const spyLogDebug = spyOn(userService as any, 'logDebug').and.callFake((message) => {
+        const spyLogDebug = spyOn(userService as unknown as Spyable, 'logDebug').and.callFake((message) => {
             expect(message).toBe('Running in IFrame');
         });
-        const spyRegisterMessage = spyOn(userService as any, 'registerMessage').and.callFake(() => { });
-        spyOn(userService as any, 'onTimeout').and.callFake(() => {
+        const spyRegisterMessage = spyOn(userService as unknown as Spyable, 'registerMessage').and.callFake(() => { /* noop */ });
+        spyOn(userService as unknown as Spyable, 'onTimeout').and.callFake(() => {
             done();
         });
-        const spySendMessage = spyOn(userService as any, 'sendMessage').and.callFake((message) => {
+        const spySendMessage = spyOn(userService as unknown as Spyable, 'sendMessage').and.callFake((message) => {
             expect(message).toEqual({ m3Command: 'user' });
         });
 
@@ -51,10 +53,10 @@ describe('UserServiceCore', () => {
     });
 
     it('should handle timeout', () => {
-        const spyLogDebug = spyOn(userService as any, 'logDebug').and.callFake((message) => {
+        const spyLogDebug = spyOn(userService as unknown as Spyable, 'logDebug').and.callFake((message) => {
             expect(message).toBe('onTimeout: No user message from H5');
         });
-        const spyLoadUserId = spyOn(userService as any, 'loadUserId').and.callFake(() => { });
+        const spyLoadUserId = spyOn(userService as unknown as Spyable, 'loadUserId').and.callFake(() => { /* noop */ });
 
         userService['isMessagePending'] = true;
         userService['queue'] = [{} as AsyncSubject<UserContext>];
@@ -67,7 +69,7 @@ describe('UserServiceCore', () => {
 
     it('should parse data', () => {
         const message: IMessage = { m3Command: 'foo' };
-        const spyLogError = spyOn(userService as any, 'logError').and.callFake((message) => {
+        const spyLogError = spyOn(userService as unknown as Spyable, 'logError').and.callFake((message) => {
             expect(message).toBe('parseMessage: Failed to parse: "foo"');
         });
 
@@ -80,20 +82,20 @@ describe('UserServiceCore', () => {
         const dataJson: IMessage = { m3Command: 'user', m3Response: { m3User: 'foo', principalUser: 'bar', userContext: { hello: 'user' } } }
         const data = JSON.stringify(dataJson);
         const userContext: IUserContext = { hasError: () => false };
-        const spyLogDebug = spyOn(userService as any, 'logDebug').and.callFake((message) => {
+        const spyLogDebug = spyOn(userService as unknown as Spyable, 'logDebug').and.callFake((message) => {
             expect(message).toBe('onMessage: User message from H5');
         });
-        const spyParseMessage = spyOn(userService as any, 'parseMessage').and
+        const spyParseMessage = spyOn(userService as unknown as Spyable, 'parseMessage').and
             .returnValue(null).and
             .callFake((message) => {
                 expect(message).toBe(data);
                 return dataJson;
             });
-        const spyCreateUserContext = spyOn(userService as any, 'createUserContext').and.callFake((context) => {
+        const spyCreateUserContext = spyOn(userService as unknown as Spyable, 'createUserContext').and.callFake((context) => {
             expect(context).toBe(dataJson.m3Response.userContext);
             return userContext;
         });
-        const spySetContext = spyOn(userService as any, 'setContext').and.callFake((context) => {
+        const spySetContext = spyOn(userService as unknown as Spyable, 'setContext').and.callFake((context) => {
             expect(context).toBe(userContext);
         });
 
@@ -111,7 +113,7 @@ describe('UserServiceCore', () => {
     });
 
     it('should register a message', (done) => {
-        spyOn(userService as any, 'onMessage').and.callFake((context) => {
+        spyOn(userService as unknown as Spyable, 'onMessage').and.callFake((context) => {
             expect(context).toBe('{"foo":"bar"}');
             done();
         });
@@ -172,10 +174,10 @@ describe('UserServiceCore', () => {
 
     it('should reject queue items', () => {
         const errorMessage = 'This is an error';
-        const spyCreateErrorContext = spyOn(userService as any, 'createErrorContext').and.callFake((message) => {
+        const spyCreateErrorContext = spyOn(userService as unknown as Spyable, 'createErrorContext').and.callFake((message) => {
             expect(message).toBe(errorMessage);
         });
-        const spyProcessQueue = spyOn(userService as any, 'processQueue').and.callFake((param) => {
+        const spyProcessQueue = spyOn(userService as unknown as Spyable, 'processQueue').and.callFake((param) => {
             expect(param).toBe(false);
         });
 
@@ -185,7 +187,7 @@ describe('UserServiceCore', () => {
     });
 
     it('should call to load a user', () => {
-        const spyLoadUserData = spyOn(userService as any, 'loadUserData').and.callFake(() => { });
+        const spyLoadUserData = spyOn(userService as unknown as Spyable, 'loadUserData').and.callFake(() => { /* noop */ });
 
         userService['isExecuting'] = true;
         userService['loadUserId']();
@@ -201,11 +203,11 @@ describe('UserServiceCore', () => {
         const response = { item: 'foo', errorMessage: 'failed' } as IMIResponse;
         const spyExecute = spyOn(userService['miService'], 'execute');
         let onUserDataParam;
-        const spyOnUserData = spyOn(userService as any, 'onUserData').and.callFake((param) => {
+        const spyOnUserData = spyOn(userService as unknown as Spyable, 'onUserData').and.callFake((param) => {
             onUserDataParam = param;
         });
         let rejectQueueParam;
-        const spyRejectQueue = spyOn(userService as any, 'rejectQueue').and.callFake((param) => {
+        const spyRejectQueue = spyOn(userService as unknown as Spyable, 'rejectQueue').and.callFake((param) => {
             rejectQueueParam = param;
         });
 
@@ -292,7 +294,7 @@ describe('UserServiceCore', () => {
             expect(cono).toBe(userContext.CONO);
             expect(divi).toBe(userContext.DIVI);
         });
-        const spyLogInfo = spyOn(userService as any, 'logInfo').and.callFake((message) => {
+        const spyLogInfo = spyOn(userService as unknown as Spyable, 'logInfo').and.callFake((message) => {
             expect(message).toBe('setContext: Initialized user context for test 100/200');
         });
 
@@ -305,11 +307,11 @@ describe('UserServiceCore', () => {
     it('should build and set user context', () => {
         const item = { user: 'foo' };
         const userContext = { m3User: 'foo' } as IUserContext;
-        const spyCreateUserContext = spyOn(userService as any, 'createUserContext').and.callFake((param) => {
+        const spyCreateUserContext = spyOn(userService as unknown as Spyable, 'createUserContext').and.callFake((param) => {
             expect(param).toBe(item);
             return userContext;
         });
-        const spySetContext = spyOn(userService as any, 'setContext').and.callFake((param) => {
+        const spySetContext = spyOn(userService as unknown as Spyable, 'setContext').and.callFake((param) => {
             expect(param).toBe(userContext);
         });
 
@@ -323,7 +325,7 @@ describe('UserServiceCore', () => {
         const userContext = { m3User: 'foo' } as IUserContext;
         userService['userContext'] = userContext;
         userService['isUserContextAvailable'] = false;
-        const spyCreateErrorContext = spyOn(userService as any, 'createErrorContext').and.callFake(() => { });
+        const spyCreateErrorContext = spyOn(userService as unknown as Spyable, 'createErrorContext').and.callFake(() => { /* noop */ });
 
         userService.getUserContext().subscribe({
             next: null!, error: (context) => {
@@ -336,8 +338,8 @@ describe('UserServiceCore', () => {
 
     it('should return user context', (done) => {
         const userContext = { m3User: 'foo' } as IUserContext;
-        const spyPush = spyOn(userService['queue'] as any, 'push').and.callFake(() => { });
-        const spyLoadUserId = spyOn(userService as any, 'loadUserId').and.callFake(() => { });
+        const spyPush = spyOn(userService['queue'] as unknown as Spyable, 'push').and.callFake(() => { /* noop */ });
+        const spyLoadUserId = spyOn(userService as unknown as Spyable, 'loadUserId').and.callFake(() => { /* noop */ });
 
         userService.getUserContext();
         expect(spyPush).toHaveBeenCalled();
@@ -352,18 +354,18 @@ describe('UserServiceCore', () => {
 
     it('should update user context if no one is present', () => {
         const userContext = { m3User: 'foo' } as IUserContext;
-        const spyCreateUserContext = spyOn(userService as any, 'createUserContext').and.callFake((context) => {
+        const spyCreateUserContext = spyOn(userService as unknown as Spyable, 'createUserContext').and.callFake((context) => {
             expect(context).toBe(userContext);
             return userContext;
         });
-        const spyAddAliases = spyOn(userService as any, 'addAliases').and.callFake((context) => {
+        const spyAddAliases = spyOn(userService as unknown as Spyable, 'addAliases').and.callFake((context) => {
             expect(context).toBe(userContext);
-            (context as any)['CONO'] = '100';
+            (context as Record<string, string>)['CONO'] = '100';
         });
-        const spyUpdateDependent = spyOn(userService as any, 'updateDependent').and.callFake((context) => {
+        const spyUpdateDependent = spyOn(userService as unknown as Spyable, 'updateDependent').and.callFake((context) => {
             expect(context).toBe(userContext);
         });
-        const spyLogDebug = spyOn(userService as any, 'logDebug').and.callFake((message) => {
+        const spyLogDebug = spyOn(userService as unknown as Spyable, 'logDebug').and.callFake((message) => {
             expect(message).toBe('setUserContext: Creating user context after logon');
         });
 
@@ -380,14 +382,14 @@ describe('UserServiceCore', () => {
         const userContextAfter = { m3User: 'foo', ionApiUrl: 'http://cloud' } as IUserContext;
         const userContextParam = { ionApiUrl: userContextAfter.ionApiUrl } as IUserContext;
         userService['userContext'] = userContextBefore;
-        const spyAddAliases = spyOn(userService as any, 'addAliases').and.callFake((context) => {
+        const spyAddAliases = spyOn(userService as unknown as Spyable, 'addAliases').and.callFake((context) => {
             expect(context).toBe(userContextParam);
-            (context as any)['CONO'] = '100';
+            (context as Record<string, string>)['CONO'] = '100';
         });
-        const spyUpdateDependent = spyOn(userService as any, 'updateDependent').and.callFake((context) => {
+        const spyUpdateDependent = spyOn(userService as unknown as Spyable, 'updateDependent').and.callFake((context) => {
             expect(context).toEqual(userContextAfter);
         });
-        const spyLogDebug = spyOn(userService as any, 'logDebug').and.callFake((message) => {
+        const spyLogDebug = spyOn(userService as unknown as Spyable, 'logDebug').and.callFake((message) => {
             expect(message).toBe('setUserContext: Updating user context after logon');
         });
 

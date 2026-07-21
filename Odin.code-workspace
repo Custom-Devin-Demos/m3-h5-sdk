@@ -18,9 +18,13 @@
       }
    ],
    "settings": {
-      "tslint.enable": true,
-      "tslint.autoFixOnSave": true,
-      "tslint.exclude": "**/node_modules/**",
+      "eslint.validate": [
+         "typescript",
+         "html"
+      ],
+      "editor.codeActionsOnSave": {
+         "source.fixAll.eslint": "explicit"
+      },
       "editor.formatOnSave": true,
       "editor.insertSpaces": true,
       "editor.detectIndentation": false,
@@ -39,7 +43,7 @@
    },
    "extensions": {
       "recommendations": [
-         "ms-vscode.vscode-typescript-tslint-plugin",
+         "dbaeumer.vscode-eslint",
          "Angular.ng-template",
          "msjsdiag.debugger-for-chrome",
          "PKief.material-icon-theme"

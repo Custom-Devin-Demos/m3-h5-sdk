@@ -1,3 +1,5 @@
+import type { MIRecord } from './runtime';
+
 /**
  * Represents a name value pair that is returned by the M3 API for each field.
  *
@@ -64,7 +66,7 @@ export interface IMIOptions {
     * Gets or sets an arbitrary object value that can be used to store custom information about this request.
     * The value will be returned in the tag property of the MIReponse object.
     */
-   tag?: any;
+   tag?: unknown;
 
    /**
     * Gets or sets a value that indicates if metadata should be included as part of the response.
@@ -143,7 +145,7 @@ export interface IMIRequest extends IMIOptions {
     * Gets or sets the MIRecord containing the input data to the transaction.
     * This property is not required for transactions without mandatory input fields.
     */
-   record?: any;
+   record?: MIRecord | Record<string, unknown>;
 
    /**
     * Gets or sets an array with the names of the output fields to return from a transaction.

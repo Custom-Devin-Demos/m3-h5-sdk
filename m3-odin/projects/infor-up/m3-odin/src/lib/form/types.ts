@@ -166,7 +166,7 @@ export interface IBookmark {
    /**
     *
     */
-   values?: any;
+   values?: Record<string, string>;
 
    /**
     * Gets or sets the Information category used for customized lists.
@@ -181,7 +181,7 @@ export interface IBookmark {
    /**
     * Gets or sets additional request parameters that is not bookmark specific but will be included in the request.
     */
-   params?: any;
+   params?: Record<string, unknown>;
 }
 
 /**
@@ -232,7 +232,7 @@ export interface ISearchRequest {
     *
     * Example: { 'W1OBKV': 'TEST', 'W2OBKV': ' ' }
     */
-   startPanelFields?: { [key: string]: string; };
+   startPanelFields?: Record<string, string>;
 }
 
 /**
@@ -321,5 +321,5 @@ export interface IFormService {
     * @param params Optional additional parameters.
     * @returns An observable that will be completed with a form response.
     */
-   executeCommand(commandType: string, commandValue?: string, params?: any): Observable<IFormResponse>;
+   executeCommand(commandType: string, commandValue?: string, params?: Record<string, unknown>): Observable<IFormResponse>;
 }

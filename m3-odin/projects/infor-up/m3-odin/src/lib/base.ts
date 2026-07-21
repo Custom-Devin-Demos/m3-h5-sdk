@@ -17,7 +17,7 @@ export class ErrorState implements IErrorState {
     * See {@link IErrorState.hasError}
     */
    public hasError(): boolean {
-      const state = <IErrorState>this;
+      const state = this as IErrorState;
       return !!(state.errorMessage || state.errorCode || state.error);
    }
 }
@@ -77,7 +77,7 @@ export class CoreBase extends ErrorState {
     * @param message The message to log.
     * @param ex Optional exception to log.
     */
-   protected logError(message: string, ex?: any): void {
+   protected logError(message: string, ex?: unknown): void {
       Log.error(this.logPrefix + message, ex);
    }
 
@@ -105,7 +105,7 @@ export class CoreBase extends ErrorState {
     * @param message The message to log.
     * @param ex Optional exception to log.
     */
-   protected logDebug(message: string, ex?: any): void {
+   protected logDebug(message: string, ex?: unknown): void {
       Log.debug(this.logPrefix + message, ex);
    }
 }

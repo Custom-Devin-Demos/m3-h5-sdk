@@ -10,7 +10,7 @@ import { CoreBase, Log } from '@infor-up/m3-odin';
 })
 export class SohoAppComponent extends CoreBase implements OnInit {
    title = 'Odin SoHo Xi';
-   triggers: any[];
+   triggers: string[];
 
    constructor() {
       super('SohoAppComponent');
