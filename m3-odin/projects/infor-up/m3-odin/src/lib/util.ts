@@ -610,6 +610,29 @@ export class HttpUtil {
    }
 
    /**
+    * Gets a value that indicates if two URLs resolve to the same origin (protocol, host and port).
+    *
+    * Relative URLs are resolved against the origin of the current application before the comparison,
+    * so a relative URL is considered same-origin as the hosting application. If either URL cannot be
+    * parsed the comparison fails closed and returns false.
+    *
+    * @param url1 The first URL. May be absolute or relative.
+    * @param url2 The second URL. May be absolute or relative.
+    * @returns True if both URLs resolve to the same origin.
+    */
+   public static isSameOrigin(url1: string, url2: string): boolean {
+      if (!url1 || !url2) {
+         return false;
+      }
+      try {
+         const base = typeof window !== 'undefined' && window.location ? window.location.href : undefined;
+         return new URL(url1, base).origin === new URL(url2, base).origin;
+      } catch (e) {
+         return false;
+      }
+   }
+
+   /**
     * Converts an object to a query string with names and encoded values separated by ampersand characters.
     *
     * @param params An object to convert to a query string.

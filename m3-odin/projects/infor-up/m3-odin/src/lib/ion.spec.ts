@@ -334,4 +334,58 @@ describe('IonApiServiceCore', () => {
 
         expect(subscribeCount).toBe(3);
     });
+
+    it('should refuse to attach credentials to a cross-origin absolute url', (done) => {
+        const service = new IonApiServiceCore(mockIHttpService, mockIFormService);
+        const context = new IonApiContextStub('https://api.example.com');
+        const source = 'source';
+        const execute = spyOn(service['httpService'], 'execute');
+        const logError = spyOn(service as any, 'logError').and.returnValue(undefined);
+        const subject = new AsyncSubject<IIonApiResponse>();
+
+        service['executeApi'](context, { url: 'https://attacker.example.com/steal', source } as IIonApiRequest, source, subject, false);
+
+        expect(execute).not.toHaveBeenCalled();
+        expect(logError).toHaveBeenCalled();
+        subject.subscribe({
+            error: (err) => {
+                expect(err.ok).toBe(false);
+                expect(err.url).toBe('https://attacker.example.com/steal');
+                done();
+            }
+        });
+    });
+
+    it('should allow a same-origin absolute url', () => {
+        const service = new IonApiServiceCore(mockIHttpService, mockIFormService);
+        const context = new IonApiContextStub('https://api.example.com');
+        const source = 'source';
+        const response = { body: 'bar' } as IIonApiResponse;
+        const execute = spyOn(service['httpService'], 'execute').and.returnValue(of(response));
+        const subject = new AsyncSubject<IIonApiResponse>();
+
+        const absoluteUrl = 'https://api.example.com/foo';
+        service['executeApi'](context, { url: absoluteUrl, source } as IIonApiRequest, source, subject, false);
+
+        expect(execute).toHaveBeenCalled();
+        const sent = execute.calls.mostRecent().args[0] as IIonApiRequest;
+        expect(sent.url).toBe(absoluteUrl);
+        expect(sent.headers[context.getHeaderName()]).toBe(context.getHeaderValue());
+    });
 });
+
+class IonApiContextStub implements IIonApiContext {
+    constructor(private url: string) { }
+    getUrl(): string {
+        return this.url;
+    }
+    getToken(): string {
+        return 'token';
+    }
+    getHeaderName(): string {
+        return 'Authorization';
+    }
+    getHeaderValue(): string {
+        return 'Bearer token';
+    }
+}
