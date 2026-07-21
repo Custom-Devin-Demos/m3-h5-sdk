@@ -252,4 +252,14 @@ describe('Util HttpUtil', () => {
     it('should create query', () => {
         expect(HttpUtil.toQuery({ foo: 'bar', bar: 'foo' })).toBe('foo=bar&bar=foo');
     });
+
+    it('should compare origins', () => {
+        expect(HttpUtil.isSameOrigin('https://api.example.com', 'https://api.example.com/foo/bar')).toBe(true);
+        expect(HttpUtil.isSameOrigin('https://api.example.com', 'https://attacker.example.com/foo')).toBe(false);
+        expect(HttpUtil.isSameOrigin('https://api.example.com', 'https://api.example.com:8443/foo')).toBe(false);
+        expect(HttpUtil.isSameOrigin('/relative/base', window.location.origin + '/foo')).toBe(true);
+        expect(HttpUtil.isSameOrigin('/relative/base', 'https://attacker.example.com/foo')).toBe(false);
+        expect(HttpUtil.isSameOrigin('', 'https://api.example.com')).toBe(false);
+        expect(HttpUtil.isSameOrigin('https://api.example.com', '')).toBe(false);
+    });
 });

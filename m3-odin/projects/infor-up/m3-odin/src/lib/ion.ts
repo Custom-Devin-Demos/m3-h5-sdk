@@ -143,10 +143,20 @@ export class IonApiServiceCore extends CoreBase implements IIonApiService {
       subject: AsyncSubject<IIonApiResponse>,
       isRetry: boolean): void {
       options = Object.assign({}, options);
+      const baseUrl = context.getUrl();
       const url = options.url;
-      if (url && url.indexOf('https://') !== 0) {
+      if (url && url.indexOf('https://') === 0) {
+         // Absolute URL. The OAuth token must never be sent to a host other than the trusted ION API
+         // base URL, so refuse to attach credentials to any absolute URL that is not on the same origin.
+         if (!HttpUtil.isSameOrigin(baseUrl, url)) {
+            const message = 'executeApi: Refusing to attach ION API credentials to a URL outside the ION API base origin';
+            this.logError(message);
+            subject.error({ url, status: 0, statusText: message, ok: false, body: '' } as IIonApiResponse);
+            return;
+         }
+      } else if (url) {
          // Prepend the ION API base URL to the relative URL
-         options.url = HttpUtil.combine(context.getUrl(), url);
+         options.url = HttpUtil.combine(baseUrl, url);
       }
 
       // Add the authorization header for ION API including the OAuth token.
