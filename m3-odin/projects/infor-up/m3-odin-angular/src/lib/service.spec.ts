@@ -92,7 +92,7 @@ describe('MIService', () => {
       }).toPromise();
    }
 
-   function isResponse(value: any): value is IMIResponse {
+   function isResponse(value: unknown): value is IMIResponse {
       return (value as IMIResponse).hasError !== undefined;
    }
 });
