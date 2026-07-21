@@ -228,7 +228,7 @@ export class FormService extends CoreBase implements IFormService {
    /**
     * See {@link IFormService.executeCommand}
     */
-   executeCommand(commandType: string, commandValue?: string, params?: unknown): Observable<IFormResponse> {
+   executeCommand(commandType: string, commandValue?: string, params?: Record<string, unknown>): Observable<IFormResponse> {
       return this.instance.executeCommand(commandType, commandValue, params);
    }
 }

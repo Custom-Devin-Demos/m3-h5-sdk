@@ -84,7 +84,7 @@ export class CustomerPagingService extends CoreBase implements OnDestroy {
       ).subscribe((response: IMIResponse) => {
          const items = response.items;
          this.items[this.currentPage] = items;
-         this.lastRecord = ArrayUtil.last(items).CUNO;
+         this.lastRecord = ArrayUtil.last(items).CUNO as string;
          this.endOfRecords = items.length === 0 || items.length === 1 || items.length < this.maxRecords;
          request.lastPage = this.endOfRecords;
          this.dataSubject.next({ items: items, request: request });

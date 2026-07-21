@@ -47,8 +47,9 @@ export class IonApiSocialSampleComponent extends CoreBase {
    private loadUser(): void {
       const request = this.createRequest('User/Detail');
       this.ionApiService.execute(request).subscribe((response: IIonApiResponse) => {
-         if (!response.body.ErrorList) {
-            this.updateUser(response.body as IUserDetailResponse);
+         const body = response.body as IUserDetailResponse & { ErrorList?: unknown };
+         if (!body.ErrorList) {
+            this.updateUser(body);
          }
          // TODO Error
       }, () => {
@@ -62,7 +63,7 @@ export class IonApiSocialSampleComponent extends CoreBase {
       this.email = user.Email;
    }
 
-   private createRequest(relativeUrl: string, headers?: object): IIonApiRequest {
+   private createRequest(relativeUrl: string, headers?: Record<string, string>): IIonApiRequest {
       if (!headers) {
          // Create default headers
          headers = { Accept: 'application/json' };

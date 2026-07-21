@@ -106,7 +106,7 @@ export class IdmDataService extends CoreBase {
                });
             }
          }),
-         map(response => response.body),
+         map(response => response.body as T),
          catchError((response) => {
             const error: IIdmError = response.error ? response.error.error : response;
             this.logError('Error: ' + JSON.stringify(error));
