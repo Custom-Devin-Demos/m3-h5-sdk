@@ -39,14 +39,14 @@ export class SearchSampleComponent extends CoreBase {
 
       this.formService.executeSearch(request).subscribe((r) => {
          this.onResponse(r);
-      }, (r) => {
-         this.onError(r);
+      }, () => {
+         this.onError();
       });
    }
 
    private onResponse(response: IFormResponse): void {
       if (response.result !== 0) {
-         this.onError(response);
+         this.onError();
          return;
       }
 
@@ -63,7 +63,7 @@ export class SearchSampleComponent extends CoreBase {
       this.canExecute = true;
    }
 
-   private onError(response: IFormResponse): void {
+   private onError(): void {
       // TODO Show error...
       this.canExecute = true;
    }

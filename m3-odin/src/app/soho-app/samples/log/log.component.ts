@@ -1,11 +1,17 @@
 import { Component } from '@angular/core';
 import { CoreBase } from '@infor-up/m3-odin';
 
+interface ILogEntry {
+   timestamp: Date;
+   type: string;
+   message: string;
+}
+
 @Component({
    templateUrl: './log.component.html'
 })
 export class LogSampleComponent extends CoreBase {
-   logs: any[] = [];
+   logs: ILogEntry[] = [];
 
    constructor() {
       super('LogSampleComponent');
