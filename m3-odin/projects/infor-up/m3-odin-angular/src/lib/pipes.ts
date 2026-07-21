@@ -24,7 +24,7 @@ import { FormatUtil } from '@infor-up/m3-odin';
  */
 @Pipe({ name: 'm3date' })
 export class DatePipe implements PipeTransform {
-   transform(value: any, type: string): any {
+   transform(value: string, type: string): string | Date {
       if (type === 'fromString') {
          return FormatUtil.parseDate(value);
       }
