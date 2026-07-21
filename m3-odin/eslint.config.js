@@ -14,9 +14,6 @@ module.exports = tseslint.config(
     ],
     processor: angular.processInlineTemplates,
     rules: {
-      // The previous TSLint configuration did not ban `any`, and the published
-      // libraries rely on `any` in their public type surface, so keep it allowed.
-      "@typescript-eslint/no-explicit-any": "off",
       "@angular-eslint/directive-selector": [
         "error",
         {
