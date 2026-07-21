@@ -6,10 +6,12 @@ import { IMIRequest } from './types';
 import { IHttpRequest, IHttpResponse, IHttpService } from '../types';
 import { CoreUtil } from '../util';
 
+type Spyable = Record<string, (...args: unknown[]) => unknown>;
+
 describe('MI Service Core', () => {
     it('should initialize', () => {
         const http = {} as IHttpService;
-        const spyLogDebug = spyOn(MIServiceCore.prototype as any, 'logDebug').and.callFake(() => { });
+        const spyLogDebug = spyOn(MIServiceCore.prototype as unknown as Spyable, 'logDebug').and.callFake(() => { /* noop */ });
         const service = new MIServiceCore();
         const serviceHttp = new MIServiceCore(http);
 
@@ -71,7 +73,7 @@ describe('MI Service Core', () => {
             return of(httpResponse);
         });
         const service = new MIServiceCore(httpService);
-        const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { { } });
+        const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { /* noop */ });
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
         const subject = new AsyncSubject<IMIResponse>();
         const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
@@ -92,7 +94,7 @@ describe('MI Service Core', () => {
             return throwError(() => (httpResponse));
         });
         const service = new MIServiceCore(httpService);
-        const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { });
+        const spyExecuteInternal = spyOn(service, 'executeInternal').and.callFake(() => { /* noop */ });
         const request = { baseUrl: 'foo' } as unknown as IMIRequest;
         const subject = new AsyncSubject<IMIResponse>();
         const expectedHttpRequest = { cache: false, method: "GET", url: `${request['baseUrl']}/m3api-rest/csrf` };
@@ -170,10 +172,10 @@ describe('MI Service Core', () => {
         const request = {} as IMIRequest;
         const value = { program: 'foo' } as IMIResponse;
         const service = new MIServiceCore();
-        const spyUseToken = spyOn(service as any, 'useToken').and.returnValues(true, true, false, false);
-        const spyIsTokenValid = spyOn(service as any, 'isTokenValid').and.returnValues(true, false, true, false);
-        const spyExecuteInternal = spyOn(service as any, 'executeInternal').and.callFake(() => { });
-        const spyExecuteRefreshToken = spyOn(service as any, 'executeRefreshToken').and.callFake((...a) => {
+        const spyUseToken = spyOn(service as unknown as Spyable, 'useToken').and.returnValues(true, true, false, false);
+        const spyIsTokenValid = spyOn(service as unknown as Spyable, 'isTokenValid').and.returnValues(true, false, true, false);
+        const spyExecuteInternal = spyOn(service as unknown as Spyable, 'executeInternal').and.callFake(() => { /* noop */ });
+        const spyExecuteRefreshToken = spyOn(service as unknown as Spyable, 'executeRefreshToken').and.callFake((...a) => {
             (a[1] as AsyncSubject<IMIResponse>).next(value);
             (a[1] as AsyncSubject<IMIResponse>).complete();
         });
@@ -195,7 +197,7 @@ describe('MI Service Core', () => {
 
     it('should update user context', () => {
         const service = new MIServiceCore();
-        const spyLogDebug = spyOn(service as any, 'logDebug').and.callFake(() => { });
+        const spyLogDebug = spyOn(service as unknown as Spyable, 'logDebug').and.callFake(() => { /* noop */ });
         const company = 'foo';
         const division = 'bar';
 
@@ -208,10 +210,10 @@ describe('MI Service Core', () => {
 
     it('should create url', () => {
         const service = new MIServiceCore();
-        const spyIsDebug = spyOn(service as any, 'isDebug');
+        const spyIsDebug = spyOn(service as unknown as Spyable, 'isDebug');
         spyIsDebug.and.returnValue(false);
-        const spyLogDebug = spyOn(service as any, 'logDebug').and.callFake(() => { });
-        const spyLogInfo = spyOn(service as any, 'logInfo').and.callFake(() => { });
+        const spyLogDebug = spyOn(service as unknown as Spyable, 'logDebug').and.callFake(() => { /* noop */ });
+        const spyLogInfo = spyOn(service as unknown as Spyable, 'logInfo').and.callFake(() => { /* noop */ });
         const baseUrl = 'odin';
         const request = { program: 'foo', transaction: 'bar' } as IMIRequest;
         const random = 123456789;
@@ -283,10 +285,10 @@ describe('MI Service Core', () => {
     it('should execute request internal without error in http response', (done) => {
         const service = new MIServiceCore();
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
-        const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => of({}));
+        const spyExecuteHttp = spyOn(service as unknown as Spyable, 'executeHttp').and.callFake(() => of({}));
         const response = new MIResponse();
         const spyHasError = spyOn(response, 'hasError').and.returnValue(false);
-        const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => response);
+        const spyParseResponse = spyOn(service as unknown as Spyable, 'parseResponse').and.callFake(() => response);
         const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 
@@ -305,10 +307,10 @@ describe('MI Service Core', () => {
     it('should execute request internal with error in http response', (done) => {
         const service = new MIServiceCore();
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
-        const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => of({}));
+        const spyExecuteHttp = spyOn(service as unknown as Spyable, 'executeHttp').and.callFake(() => of({}));
         const response = new MIResponse();
         const spyHasError = spyOn(response, 'hasError').and.returnValue(true);
-        const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => response);
+        const spyParseResponse = spyOn(service as unknown as Spyable, 'parseResponse').and.callFake(() => response);
         const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 
@@ -329,9 +331,9 @@ describe('MI Service Core', () => {
     it('should execute request internal with exception in parseResponse', (done) => {
         const service = new MIServiceCore();
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
-        const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => of({}));
+        const spyExecuteHttp = spyOn(service as unknown as Spyable, 'executeHttp').and.callFake(() => of({}));
         const error = 'foo error';
-        const spyParseResponse = spyOn(service as any, 'parseResponse').and.callFake(() => { throw error });
+        const spyParseResponse = spyOn(service as unknown as Spyable, 'parseResponse').and.callFake(() => { throw error });
         const subject = new AsyncSubject<IMIResponse>();
         const request = {} as IMIRequest;
 
@@ -354,7 +356,7 @@ describe('MI Service Core', () => {
         const service = new MIServiceCore();
         const spyCreateUrl = spyOn(service, 'createUrl').and.callFake(() => '');
         const response = { status: 401 } as IHttpResponse;
-        const spyExecuteHttp = spyOn(service as any, 'executeHttp').and.callFake(() => throwError(() => response));
+        const spyExecuteHttp = spyOn(service as unknown as Spyable, 'executeHttp').and.callFake(() => throwError(() => response));
         const subject = new AsyncSubject<IMIResponse>();
         const request = { program: 'foo', transaction: 'bar' } as IMIRequest;
 

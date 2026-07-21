@@ -18,8 +18,7 @@ export class Translator {
       const cache = this.getLanguage(language);
       let constants = '';
       const items = request.items;
-      for (let i = 0; i < items.length; i++) {
-         const item: ITranslationItem = items[i];
+      for (const item of items) {
          item.text = null;
          if (item.key) {
             item.language = language;
@@ -67,8 +66,7 @@ export class Translator {
       const nodes = document.getElementsByTagName('Text');
       if (!nodes) { return; }
 
-      for (let i = 0; i < nodes.length; i++) {
-         const node = nodes[i];
+      for (const node of Array.from(nodes)) {
          const file = XmlUtil.getAttribute(node, 'file');
          const key = XmlUtil.getAttribute(node, 'key');
          const text = node.textContent;
@@ -88,7 +86,7 @@ export class Translator {
       languagCache[this.getKey(item)] = item.text;
    }
 
-   private getLanguage(name: string): any {
+   private getLanguage(name: string): Record<string, string> {
       let language = Translator.languages[name];
       if (!language) {
          language = {};
@@ -99,8 +97,7 @@ export class Translator {
 
    private updateItem(items: ITranslationItem[], language: string, file: string, key: string, text: string) {
       // Note that there can be more than one item that matches so all items must be checked.
-      for (let i = 0; i < items.length; i++) {
-         const item = items[i];
+      for (const item of items) {
          if (key === item.key && file === item.file) {
             item.language = language;
             if (!item.text) {

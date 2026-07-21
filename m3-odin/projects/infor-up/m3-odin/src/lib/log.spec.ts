@@ -1,5 +1,7 @@
 import { Log, ILogAppender } from './log';
 
+type Spyable = Record<string, (...args: unknown[]) => unknown>;
+
 describe('Log', () => {
     const log = Log['log'];
     const getTime = Log['getTime'];
@@ -13,7 +15,7 @@ describe('Log', () => {
 
     beforeEach(() => {
         Log['level'] = -1;
-        spyOn(Log as any, 'log').and.callFake(() => { });
+        spyOn(Log as unknown as Spyable, 'log').and.callFake(() => { /* noop */ });
     });
 
     afterEach(() => {
@@ -71,7 +73,7 @@ describe('Log', () => {
 
     it('should return log entry', () => {
         const time = 'TIME';
-        spyOn(Log as any, 'getTime').and.callFake(() => {
+        spyOn(Log as unknown as Spyable, 'getTime').and.callFake(() => {
             return time;
         });
 
@@ -108,7 +110,7 @@ describe('Log', () => {
         const logEntry = 'LOGENTRY';
         Log['log'] = log;
         spyOn(Log, 'getLogEntry').and.callFake(() => logEntry);
-        const mockFn = jasmine.createSpy().and.callFake(() => { });
+        const mockFn = jasmine.createSpy().and.callFake(() => { /* noop */ });
         console.error = mockFn;
         console.warn = mockFn;
         console.info = mockFn;

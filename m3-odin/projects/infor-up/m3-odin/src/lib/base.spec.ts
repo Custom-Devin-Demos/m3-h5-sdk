@@ -9,15 +9,15 @@ describe('ErrorState', () => {
     });
 
     it('shoud return a error', () => {
-        const errorWithErrorMessage = <IErrorState>(new ErrorState());
+        const errorWithErrorMessage = new ErrorState() as IErrorState;
         errorWithErrorMessage.errorMessage = 'foo';
         expect(errorWithErrorMessage.hasError()).toBe(true);
 
-        const errorWithErrorCode = <IErrorState>(new ErrorState());
+        const errorWithErrorCode = new ErrorState() as IErrorState;
         errorWithErrorCode.errorCode = 'foo';
         expect(errorWithErrorCode.hasError()).toBe(true);
 
-        const errorWithError = <IErrorState>(new ErrorState());
+        const errorWithError = new ErrorState() as IErrorState;
         errorWithError.error = 'foo';
         expect(errorWithError.hasError()).toBe(true);
     });
@@ -29,7 +29,7 @@ describe('CoreBase', () => {
         const base = new CoreBase(name);
         const message = 'Foo';
         const ex = new Error();
-        spyOn(Log, 'error').and.callFake(() => { });
+        spyOn(Log, 'error').and.callFake(() => { /* noop */ });
 
         base['logError'](message, ex);
         expect(Log.error).toHaveBeenCalledWith(`[${name}] ${message}`, ex);
@@ -39,7 +39,7 @@ describe('CoreBase', () => {
         const name = 'Warning';
         const base = new CoreBase(name);
         const message = 'Foo';
-        spyOn(Log, 'warning').and.callFake(() => { });
+        spyOn(Log, 'warning').and.callFake(() => { /* noop */ });
 
         base['logWarning'](message);
         expect(Log.warning).toHaveBeenCalledWith(`[${name}] ${message}`);
@@ -49,7 +49,7 @@ describe('CoreBase', () => {
         const name = 'Info';
         const base = new CoreBase(name);
         const message = 'Foo';
-        spyOn(Log, 'info').and.callFake(() => { });
+        spyOn(Log, 'info').and.callFake(() => { /* noop */ });
 
         base['logInfo'](message);
         expect(Log.info).toHaveBeenCalledWith(`[${name}] ${message}`);
@@ -60,7 +60,7 @@ describe('CoreBase', () => {
         const base = new CoreBase(name);
         const message = 'Foo';
         const ex = new Error();
-        spyOn(Log, 'debug').and.callFake(() => { });
+        spyOn(Log, 'debug').and.callFake(() => { /* noop */ });
 
         base['logDebug'](message, ex);
         expect(Log.debug).toHaveBeenCalledWith(`[${name}] ${message}`, ex);

@@ -50,7 +50,7 @@ export class Configuration {
       return Configuration.userContext.lastActiveDate;
    }
 
-   public static update(userContext: IUserContext): any {
+   public static update(userContext: IUserContext): void {
       const date = userContext.firstActiveDate;
       if (date) {
          Configuration.firstActiveYear = date.getFullYear();
@@ -174,7 +174,7 @@ export class UserContext extends ErrorState implements IUserContext {
       super();
 
       // Set default values
-      (<IUserContext>this).numberFormatOptions = {
+      (this as IUserContext).numberFormatOptions = {
          separator: '.'
       };
    }
@@ -320,17 +320,17 @@ export class UserServiceCore extends CoreBase implements IUserService {
       }
    }
 
-   private parseMessage(data: any): IMessage {
+   private parseMessage(data: string): IMessage {
       try {
          const message = JSON.parse(data) as IMessage;
          return message;
-      } catch (ex) {
+      } catch {
          this.logError('parseMessage: Failed to parse: ' + JSON.stringify(data));
       }
       return null;
    }
 
-   private onMessage(data: any) {
+   private onMessage(data: unknown) {
       if (!data || typeof data !== 'string') {
          return;
       }
@@ -402,9 +402,6 @@ export class UserServiceCore extends CoreBase implements IUserService {
    }
 
    private loadUserData() {
-      const parameters = {};
-      const usid = this.m3User;
-
       const request: IMIRequest = {
          program: 'MNS150MI',
          transaction: 'GetUserData'
@@ -412,7 +409,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
 
       this.miService.execute(request).subscribe((response: IMIResponse) => {
          this.onUserData(response.item);
-      }, (response: any) => {
+      }, (response: IMIResponse) => {
          this.rejectQueue(response.errorMessage);
       });
    }
@@ -486,7 +483,7 @@ export class UserServiceCore extends CoreBase implements IUserService {
       const company = context.currentCompany;
       const division = context.currentDivision;
       Configuration.update(context);
-      (this.miService['instance'] as any).updateUserContext(company, division);
+      (this.miService as unknown as { instance: { updateUserContext(company: string, division: string): void } }).instance.updateUserContext(company, division);
       this.processQueue(true);
       this.logInfo('setContext: Initialized user context for ' + this.m3User + ' ' + company + '/' + division);
    }

@@ -23,7 +23,7 @@ export interface IHttpRequest {
    /**
     * Gets or sets the request body.
     */
-   body?: any | null;
+   body?: unknown;
 
    /**
     * Gets or sets the expected response type.
@@ -33,7 +33,7 @@ export interface IHttpRequest {
    /**
     * Gets or sets requests headers.
     */
-   headers?: { [name: string]: any };
+   headers?: Record<string, string>;
 }
 
 /**
@@ -69,7 +69,7 @@ export interface IHttpResponse {
    /**
     * Gets or sets the response body.
     */
-   body: any | null;
+   body: unknown;
 }
 
 /**
@@ -122,7 +122,7 @@ export interface IErrorState {
    /**
     * Gets or sets an error.
     */
-   error?: any;
+   error?: unknown;
 
    /**
     * Gets or sets an error message.

@@ -1,36 +1,38 @@
 import { AsyncSubject, Observable, of, throwError } from 'rxjs';
-import { IFormResponse, ITranslationRequest, ITranslationResponse, IFormRequest } from './form/base';
-import { IBookmark, IEnvironmentContext, IFormService, ISearchRequest } from './form/types';
+import { IFormResponse, ITranslationResponse } from './form/base';
+import { IEnvironmentContext, IFormService } from './form/types';
 import { IonApiServiceCore } from './ion';
 import { IHttpRequest, IHttpResponse, IHttpService, IIonApiContext, IIonApiRequest, IIonApiResponse } from './types';
 import { CoreUtil, HttpUtil } from './util';
 
+type Spyable = Record<string, (...args: unknown[]) => unknown>;
+
 class MockIHttpService implements IHttpService {
-    execute(request: IHttpRequest): Observable<IHttpResponse> {
+    execute(): Observable<IHttpResponse> {
         throw new Error('Method not implemented.');
     }
 }
 
 class MockIFormService implements IFormService {
-    executeBookmark(bookmark: IBookmark): Observable<IFormResponse> {
+    executeBookmark(): Observable<IFormResponse> {
         throw new Error('Method not implemented.');
     }
-    executeSearch(request: ISearchRequest): Observable<IFormResponse> {
+    executeSearch(): Observable<IFormResponse> {
         throw new Error('Method not implemented.');
     }
-    translate(request: ITranslationRequest): Observable<ITranslationResponse> {
+    translate(): Observable<ITranslationResponse> {
         throw new Error('Method not implemented.');
     }
     getEnvironmentContext(): Observable<IEnvironmentContext> {
         throw new Error('Method not implemented.');
     }
-    developmentSetEnvironmentContext(context: IEnvironmentContext) {
+    developmentSetEnvironmentContext() {
         throw new Error('Method not implemented.');
     }
-    executeRequest(request: IFormRequest): Observable<IFormResponse> {
+    executeRequest(): Observable<IFormResponse> {
         throw new Error('Method not implemented.');
     }
-    executeCommand(commandType: string, commandValue?: string | undefined, params?: any): Observable<IFormResponse> {
+    executeCommand(): Observable<IFormResponse> {
         throw new Error('Method not implemented.');
     }
 }
@@ -85,7 +87,7 @@ describe('IonApiServiceCore', () => {
         const service = new IonApiServiceCore(mockIHttpService, mockIFormService);
         expect(service['context']).toBe(undefined);
 
-        const loadToken = spyOn(IonApiServiceCore.prototype as any, 'loadToken').and.returnValue(undefined);
+        const loadToken = spyOn(IonApiServiceCore.prototype as unknown as Spyable, 'loadToken').and.returnValue(undefined);
         const subjectOne = service.getContext();
         expect(service['pending'].length).toBe(1);
         expect(service['pending'][0].asObservable()).toEqual(subjectOne);
@@ -124,7 +126,7 @@ describe('IonApiServiceCore', () => {
 
     it('should resolve', (done) => {
         const service = new IonApiServiceCore(mockIHttpService, mockIFormService);
-        const item = new AsyncSubject<any>();
+        const item = new AsyncSubject<unknown>();
         const items = [item];
         const value = { foo: 'bar' };
 
@@ -140,7 +142,7 @@ describe('IonApiServiceCore', () => {
 
     it('should reject', (done) => {
         const service = new IonApiServiceCore(mockIHttpService, mockIFormService);
-        const item = new AsyncSubject<any>();
+        const item = new AsyncSubject<unknown>();
         const items = [item];
         const reason = 'foo';
 
@@ -163,7 +165,7 @@ describe('IonApiServiceCore', () => {
         const param = { source: 'Foo' } as IIonApiRequest;
         const response = { statusText: 'Bar' } as IIonApiResponse;
         const getContext = spyOn(service, 'getContext').and.returnValue(of({} as IIonApiContext));
-        const executeApi = spyOn(service as any, 'executeApi').and.callFake((context, options, source, sub, isRetry) => {
+        const executeApi = spyOn(service as unknown as Spyable, 'executeApi').and.callFake((context, options, source, sub) => {
             (sub as AsyncSubject<IIonApiResponse>).next(response);
             (sub as AsyncSubject<IIonApiResponse>).complete();
         });
@@ -202,10 +204,10 @@ describe('IonApiServiceCore', () => {
             .returnValues(of(response), of(response), of(response), of(response), of(response), throwError(() => error));
         const getEnvironmentContext = spyOn(service['formService'], 'getEnvironmentContext').and
             .returnValues(of({} as IEnvironmentContext), of({} as IEnvironmentContext), throwError(() => error), of(environment));
-        const reject = spyOn(service as any, 'reject').and.returnValue(undefined);
-        const resolve = spyOn(service as any, 'resolve').and.returnValue(undefined);
-        const logError = spyOn(service as any, 'logError').and.returnValue(undefined);
-        const logInfo = spyOn(service as any, 'logInfo').and.returnValue(undefined);
+        const reject = spyOn(service as unknown as Spyable, 'reject').and.returnValue(undefined);
+        const resolve = spyOn(service as unknown as Spyable, 'resolve').and.returnValue(undefined);
+        const logError = spyOn(service as unknown as Spyable, 'logError').and.returnValue(undefined);
+        const logInfo = spyOn(service as unknown as Spyable, 'logInfo').and.returnValue(undefined);
         const random = 'Bar';
         spyOn(CoreUtil, 'random').and.returnValue(random);
 
@@ -283,9 +285,9 @@ describe('IonApiServiceCore', () => {
         const subjectErrorTwo = new AsyncSubject<IIonApiResponse>();
         const subjectErrorThree = new AsyncSubject<IIonApiResponse>();
 
-        spyOn(service as any, 'isDebug').and.returnValue(true);
-        spyOn(service as any, 'canRetry').and.returnValue(true);
-        const logDebug = spyOn(service as any, 'logDebug').and.returnValue(undefined);
+        spyOn(service as unknown as Spyable, 'isDebug').and.returnValue(true);
+        spyOn(service as unknown as Spyable, 'canRetry').and.returnValue(true);
+        const logDebug = spyOn(service as unknown as Spyable, 'logDebug').and.returnValue(undefined);
         const execute = spyOn(service['httpService'], 'execute').and
             .returnValues(of(response), throwError(() => error), throwError(() => error), throwError(() => error), throwError(() => error));
         const getContext = spyOn(service, 'getContext').and
