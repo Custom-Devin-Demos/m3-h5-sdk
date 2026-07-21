@@ -1,11 +1,11 @@
 import { Injectable, OnDestroy } from '@angular/core';
-import { ArrayUtil, CoreBase, IMIRequest, IMIResponse } from '@infor-up/m3-odin';
+import { ArrayUtil, CoreBase, IMIRequest, IMIResponse, MIRecord } from '@infor-up/m3-odin';
 import { MIService } from '@infor-up/m3-odin-angular';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
 export interface IPagingResult {
-   items: any[];
+   items: MIRecord[];
    request?: SohoDataGridSourceRequest;
 }
 
@@ -18,7 +18,7 @@ export class CustomerPagingService extends CoreBase implements OnDestroy {
       }
    });
    private loadingSubject = new BehaviorSubject<boolean>(false);
-   private items: { [index: number]: any[] } = {};
+   private items: Record<number, MIRecord[]> = {};
    private currentPage = 0;
    private lastRecord: string;
    private endOfRecords = false;
@@ -35,7 +35,7 @@ export class CustomerPagingService extends CoreBase implements OnDestroy {
       this.loadingSubject.complete();
    }
 
-   getData(request: SohoDataGridSourceRequest): Observable<any> {
+   getData(request: SohoDataGridSourceRequest): Observable<IPagingResult> {
       switch (request.type) {
          case 'initial':
             this.getPage(this.currentPage, request);

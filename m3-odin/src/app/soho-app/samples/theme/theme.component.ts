@@ -1,4 +1,4 @@
-import { Component, ViewChild } from '@angular/core';
+import { Component, ViewChild, OnInit } from '@angular/core';
 import { UserService } from '@infor-up/m3-odin-angular';
 import { SohoMessageService, SohoPersonalizeDirective } from 'ids-enterprise-ng';
 import { first } from 'rxjs/operators';
@@ -6,7 +6,7 @@ import { first } from 'rxjs/operators';
 @Component({
    templateUrl: './theme.component.html'
 })
-export class ThemeSampleComponent {
+export class ThemeSampleComponent implements OnInit {
 
    @ViewChild(SohoPersonalizeDirective, { static: true }) personalize: SohoPersonalizeDirective;
    colors: SohoPersonalizationColors;
